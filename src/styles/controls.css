@@ -32,7 +32,17 @@ a.cap,
   outline-color: var(--ink);
 }
 
-button.cap:active,
+/* White is for what can be done now. */
+.go:disabled {
+  background: var(--ink-2);
+  color: var(--quiet);
+}
+
+button.cap:disabled {
+  color: #8b8b87;
+}
+
+button.cap:active:not(:disabled),
 .pick:active:not(:disabled) {
   background: #444;
 }
@@ -80,7 +90,7 @@ svg.caret {
 }
 
 @media (hover: hover) {
-  button.cap:hover,
+  button.cap:hover:not(:disabled),
   a.cap:hover,
   .pick:hover:not(:disabled) {
     background: var(--ink-2);
@@ -135,6 +145,7 @@ svg.caret {
   flex-wrap: wrap;
   align-items: end;
   justify-content: space-between;
+  position: relative;
   padding-bottom: env(safe-area-inset-bottom);
   background: linear-gradient(var(--ink), var(--ink)) bottom / 100% env(safe-area-inset-bottom) no-repeat;
 }
@@ -150,22 +161,18 @@ svg.caret {
 }
 
 .choice > * + *,
-.tools > .cap + .cap,
+.tools > :is(.cap, .pick) + :is(.cap, .pick),
 .nav > * + :not(.menu),
 .nav .seg > * + * {
   box-shadow: inset 1px 0 var(--line);
 }
 
-.bar > :first-child > :first-child {
+.bar > :is(.tools, .limit) > :first-child {
   padding-left: var(--edge);
 }
 
-.bar > .limit {
+.bar > :is(.limit, .finished) {
   flex-basis: 100%;
-}
-
-.bar > .limit + .choice > :first-child {
-  padding-left: var(--edge);
 }
 
 .bar > .tools:last-child {
@@ -410,34 +417,18 @@ svg.caret {
   }
 }
 
-/* The size already stands on the thread. */
-@media (max-width: 374px) {
-  .pad > .go > span {
-    display: none;
-  }
-}
-
 /* A phone on its side: height is what there is least of. thread.ts asks the same question. */
 @media (max-height: 500px) and (min-width: 600px) {
-  .bar {
-    flex-wrap: nowrap;
+  .bar .long {
+    display: none !important;
   }
 
-  /* The words name the limit, and Output takes it back. */
+  .bar .short {
+    display: block !important;
+  }
+
+  /* The words name the limit, and Format and size takes it back. */
   .bar > .limit {
-    display: none;
-  }
-
-  .bar > .pad {
-    flex: none;
-    align-self: stretch;
-  }
-
-  .pad > .cap:first-child {
-    box-shadow: inset 1px 0 var(--line);
-  }
-
-  .pad > .long {
     display: none;
   }
 
@@ -447,7 +438,10 @@ svg.caret {
 
   .menu:not(.output):popover-open {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    /* Two columns need more room than a button near the left edge leaves. */
+    right: min(var(--right), calc(100vw - 480px));
+    max-width: 480px;
+    grid-template-columns: auto auto;
     padding-block: 5px;
   }
 
@@ -455,7 +449,27 @@ svg.caret {
     min-height: 40px;
   }
 
+  /* All of them in one row. */
+  .thread[data-mode='stage'] .bar .tools > :is(.cap, .pick) {
+    padding-inline: 11px;
+  }
+
+  .thread[data-mode='stage'] .bar .tools > .cap > :is(.caret, small) {
+    display: none;
+  }
+
   .menu > :is(.menu-label, .menu-sep, .menu-note) {
     grid-column: 1 / -1;
+  }
+}
+
+/* The narrowest phones. */
+@media (max-width: 374px) {
+  .thread[data-mode='stage'] .bar .tools > :is(.cap, .pick) {
+    padding-inline: 8px;
+  }
+
+  .thread[data-mode='stage'] .bar .tools > .cap > small {
+    display: none;
   }
 }

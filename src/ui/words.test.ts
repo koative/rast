@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { FormatId, Goal } from '../engine/formats'
 import type { ImageEntry, Variant } from '../state/types'
 import { STILL } from './thread'
-import { shownScore, smaller, stageWords } from './words'
+import { finishedWords, shownScore, smaller, stageWords } from './words'
 
 const file = (format: FormatId, goal: Goal, score: number, met = true) =>
   ({ key: `${format}~${goal.kind}`, spec: { format, goal }, status: 'done', score, met, bytes: 50_000 }) as Variant
@@ -30,7 +30,22 @@ describe('the sentence under the photo', () => {
   })
   test('warns when the format drops the transparency', () => {
     const jpeg = file('jpeg', { kind: 'look', look: 'stare' }, 81)
-    expect(say({ image: photo({ hasAlpha: true }), file: jpeg, goal: jpeg })).toBe('JPEG can’t keep the transparency.')
+    expect(say({ image: photo({ hasAlpha: true }), file: jpeg, goal: jpeg })).toBe('JPG can’t keep the transparency.')
+  })
+  test('is not final while other formats are still being tried, unless this one was chosen', () => {
+    expect(say({ left: ['webp', 'jpeg'] })).toBe('Best so far. WebP and JPG may still come out smaller.')
+    expect(say({ left: ['webp'], image: photo({ pinned: goal.key }) })).toStartWith('Stareproof.')
+    expect(say({ file: null, left: ['webp'] })).toStartWith('Looking for')
+  })
+  test('with a byte limit it says whether the loss shows', () => {
+    const fit = (score: number, met = true) => {
+      const made = file('avif', { kind: 'fit', maxBytes: 100_000 }, score, met)
+      return say({ file: made, goal: made, maxBytes: 100_000 })
+    }
+    expect(fit(81)).toStartWith('Fits your 100 KB limit. No visible difference')
+    expect(fit(72)).toStartWith('Fits your 100 KB limit. Nothing looks wrong')
+    expect(fit(55)).toContain('up close it shows')
+    expect(fit(20, false)).toContain('can’t get under 100 KB')
   })
   test('tells a kept original from one nothing could beat', () => {
     expect(say({ file: null, image: photo({ pinned: 'original' }) })).toStartWith('You kept the original.')
@@ -43,4 +58,9 @@ test('sizes and scores are never rounded in our favour', () => {
   expect(smaller(1000, 996)).toBe('the same size')
   expect(smaller(1000, 1040)).toBe('4% larger')
   expect(smaller(1_000_000, 4000)).toBe('99.6% smaller')
+})
+
+test('a finished download says what it came to', () => {
+  expect(finishedWords({ images: 12, files: 12, before: 9_000_000, after: 2_000_000, folder: null })).toBe('Downloaded 12 images, 7 MB lighter.')
+  expect(finishedWords({ images: 1, files: 4, before: 500_000, after: 500_000, folder: 'site' })).toBe('Saved 1 image, 4 files in “site”.')
 })

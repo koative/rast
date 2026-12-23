@@ -1,15 +1,17 @@
 // The browser's engine on Node and Bun: same encoders, same search, same judge. Only reading images differs.
 import { readFile } from 'node:fs/promises'
-import { canKeep, FORMATS, getFormat, outputSize, type FormatId, type Goal, type Resize } from '../src/engine/formats.ts'
+import { convertToSrgb } from '../src/engine/color.ts'
+import { readCredits, type Credits } from '../src/engine/credits.ts'
+import { canKeep, FORMATS, formatsFor, getFormat, getLook, LIMIT_LOOK, outputSize, type FormatId, type Goal, type Resize } from '../src/engine/formats.ts'
 import { isMarked } from '../src/engine/mark.ts'
 import { initLook } from '../src/engine/look/index.ts'
-import { sniff, type SourceType } from '../src/engine/sniff.ts'
+import { isAnimated, sniff, type SourceType } from '../src/engine/sniff.ts'
 import { solve, solveSampled, type Attempt } from '../src/engine/solve.ts'
 import { decodePixels, detailRect, hasAnyAlpha } from '../src/engine/worker/decode.ts'
 import { encodePixels } from '../src/engine/worker/encode.ts'
 import { Judge } from '../src/engine/worker/judge.ts'
 import { sampleOf } from '../src/engine/worker/sample.ts'
-import { convertToSrgb, orient, readMetadata } from './icc.ts'
+import { orient, readMetadata } from './icc.ts'
 
 // Neither Node nor Bun has one, and the codecs bring a stand-in that lacks the size-only form.
 globalThis.ImageData = class {
@@ -93,18 +95,28 @@ async function decode(bytes: Uint8Array, type: SourceType): Promise<ImageData> {
   }
 }
 
+/** The decoder fills what is missing of a JPEG with grey and says nothing. */
+function isWhole(jpeg: Uint8Array): boolean {
+  let at = 2
+  // The marker inside a thumbnail doesn't count: those sit before the scan data.
+  while (at + 4 <= jpeg.length && jpeg[at] === 0xff && jpeg[at + 1] !== 0xda) at += 2 + ((jpeg[at + 2] << 8) | jpeg[at + 3])
+  for (let end = jpeg.length - 2; end > at; end--) if (jpeg[end] === 0xff && jpeg[end + 1] === 0xd9) return true
+  return false
+}
+
 /** A sound image, but of a kind this tool leaves alone. */
 export class Unsupported extends Error {}
 
-async function readSource(bytes: Uint8Array): Promise<{ image: ImageData; type: SourceType }> {
+async function readSource(bytes: Uint8Array): Promise<{ image: ImageData; type: SourceType; credits: Credits | null }> {
   const type = sniff(bytes)
   if (!type) throw new Error('not an image this tool can read')
-  const { icc, animated, wide, ...turn } = readMetadata(bytes, type)
-  if (animated) throw new Unsupported('animations are not supported')
+  if (isAnimated(bytes, type)) throw new Unsupported('animations are not supported')
+  if (type === 'jpeg' && !isWhole(bytes)) throw new Error('the file is cut off')
+  const { icc, wide, ...turn } = readMetadata(bytes, type)
   if (wide) throw new Unsupported('HDR and wide colours without a profile are not supported')
   const image = orient(await decode(bytes, type), turn)
   if (icc) convertToSrgb(image, icc)
-  return { image, type }
+  return { image, type, credits: readCredits(bytes, type) }
 }
 
 async function resized(image: ImageData, resize: Resize): Promise<ImageData> {
@@ -114,7 +126,7 @@ async function resized(image: ImageData, resize: Resize): Promise<ImageData> {
   return scale(image, { ...size, method: 'lanczos3', linearRGB: true, premultiply: true })
 }
 
-async function encodeAll(image: ImageData, hasAlpha: boolean, formats: FormatId[], goal: Goal): Promise<Output[]> {
+async function encodeAll(image: ImageData, hasAlpha: boolean, formats: readonly FormatId[], goal: Goal, credits: Credits | null): Promise<Output[]> {
   await initLook()
   const pixels = sampleOf(image, detailRect(image))
   const full = new Judge(image, hasAlpha)
@@ -125,7 +137,7 @@ async function encodeAll(image: ImageData, hasAlpha: boolean, formats: FormatId[
     for (const format of formats) {
       const range = getFormat(format).quality
       const measure = async (judge: Judge, quality: number): Promise<Attempt & { data: Uint8Array }> => {
-        const data = new Uint8Array(await (await encodePixels(judge.image, format, quality, hasAlpha)).arrayBuffer())
+        const data = new Uint8Array(await (await encodePixels(judge.image, format, quality, hasAlpha, judge === full ? credits : null)).arrayBuffer())
         // Lossless: nothing to compare.
         const score = range ? judge.score(await decode(data, sniff(data)!), format) : 100
         return { quality, bytes: data.length, score, data }
@@ -152,18 +164,20 @@ async function encodeAll(image: ImageData, hasAlpha: boolean, formats: FormatId[
   }
 }
 
-/** The app's rule: the smallest file that reaches the look, or the best-looking one within a byte limit; else the closest. */
+/** The app's rule: the smallest file that reaches the look; within a byte limit where none does, the best-looking one; else the closest. */
 function best(outputs: Output[], goal: Goal): Output | undefined {
   const bySize = (a: Output, b: Output) => a.bytes.length - b.bytes.length
   const byScore = (a: Output, b: Output) => b.score - a.score || bySize(a, b)
   const met = outputs.filter((o) => o.met)
-  if (met.length > 0) return met.sort(goal.kind === 'fit' ? byScore : bySize)[0]
+  const clean = goal.kind === 'fit' ? met.filter((o) => o.score >= getLook(LIMIT_LOOK).score) : met
+  if (clean.length > 0) return clean.sort(bySize)[0]
+  if (met.length > 0) return met.sort(byScore)[0]
   return outputs.sort(goal.kind === 'fit' ? bySize : byScore)[0]
 }
 
 export async function compress({ file, formats, goal, resize, widths }: Job): Promise<Compressed> {
   const source = await readFile(file)
-  const { image, type } = await readSource(source)
+  const { image, type, credits } = await readSource(source)
   const hasAlpha = hasAnyAlpha(image)
   const main = await resized(image, resize)
   const isResized = main !== image
@@ -173,8 +187,9 @@ export async function compress({ file, formats, goal, resize, widths }: Job): Pr
   const listed = Array.isArray(formats)
   // Our own result: a second round would only pile new loss on the old.
   const finished = !listed && !isResized && goal.kind === 'look' && isMarked(source)
-  const candidates = listed ? formats : formats === 'same' ? SAME[type] : AUTO.filter((f) => !hasAlpha || getFormat(f).supportsAlpha)
-  let outputs = finished ? [kept] : await encodeAll(main, hasAlpha, candidates, goal)
+  const automatic = AUTO.filter((f) => !hasAlpha || getFormat(f).supportsAlpha)
+  const candidates = listed ? formats : formats === 'same' ? SAME[type] : formatsFor(automatic, { sourceType: type, hasAlpha, width: main.width, height: main.height })
+  let outputs = finished ? [kept] : await encodeAll(main, hasAlpha, candidates, goal, credits)
   if (!listed && !finished) {
     const pick = best(outputs, goal)
     const fits = goal.kind !== 'fit' || source.length <= goal.maxBytes
@@ -184,7 +199,7 @@ export async function compress({ file, formats, goal, resize, widths }: Job): Pr
   }
   const chosen = outputs.map((o) => o.format ?? SAME[type][0])
   for (const resizedTo of widths.filter((w) => w < main.width)) {
-    const smaller = await encodeAll(await resized(image, { width: resizedTo }), hasAlpha, chosen, goal)
+    const smaller = await encodeAll(await resized(image, { width: resizedTo }), hasAlpha, chosen, goal, credits)
     outputs.push(...smaller.map((o) => ({ ...o, resizedTo })))
   }
   return { width: image.width, height: image.height, sourceBytes: source.length, outputs }

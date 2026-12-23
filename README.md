@@ -15,7 +15,7 @@
 
 ![A photo filling the window with a white thread across it, the file size on the thread and every ready file along the bottom](docs/photo.webp)
 
-"Quality 75" means nothing. Every encoder has its own scale and every photo reacts differently, so people pick a safe number and ship files twice as big as they need to be.
+"Quality 75" means nothing. Every encoder has its own scale and every photo reacts differently, so with one number some of your files are larger than they need to be while others show the damage.
 
 Stareproof turns it around. You say how closely people will look. It encodes, compares the finished file with your original using [SSIMULACRA2](https://github.com/cloudinary/ssimulacra2), a measure built on what people notice, and searches for the smallest file that passes. In AVIF, WebP, JPEG, PNG and JPEG XL, so the sizes you compare are sizes at the same look.
 
@@ -30,14 +30,15 @@ The scores follow the scale the metric's authors publish. A score is a very good
 ## Features
 
 - **Pull the thread.** Your photo fills the window with a thread across it: the finished file above, the original below. Pull it down and the file gets smaller. It catches at the smallest file that still looks the same; pull harder to go past.
-- **Every ready file in view.** Three qualities per format, found for this photo, each with the same detail at actual pixels, its quality and its size. The smallest one that does what you asked for is picked. When nothing beats your file, your file is kept.
+- **Every ready file in view.** Three qualities per format, found for this photo, each with the same detail at actual pixels, its quality and its size. The smallest one that does what you asked for is picked. When nothing beats your file, your file is kept. A JPEG or HEIC is not tried as PNG, which would only make it larger.
 - **Whole folders.** One table shows what everything would weigh for each look and format; click a cell to apply it. Tick some images to change, download or remove only those. Subfolders are kept, as a ZIP or straight into a folder in Chrome and Edge.
 - **Blind test.** The same spot twice, one of them compressed, sides shuffled. Zoom in, move around, find the smaller file. If your tally is no better than guessing, use the smaller file.
 - **See where it differs.** An overlay shows where a result departs from the original and how much.
-- **A byte limit instead.** Say "200 KB" and get the best-looking file that fits.
+- **A byte limit.** Say "200 KB" and no file is larger. It is a ceiling: a picture that looks the same at 40 KB stays at 40 KB.
 - **Resize, names and web output.** Limit the longest side, rename files by a pattern, add widths for a responsive set, and copy the `<picture>` markup that matches the exported files.
+- **Keeps your name on it.** Creator, copyright and licence fields travel into the results; the place and the camera don't.
 - **Presets** for web pages, hero images, product photos, thumbnails and email.
-- **Survives a reload, works offline, works on phones.**
+- **Survives a reload, works on phones, and offline with every format you have used once.**
 
 | Blind test | Many images | Phone |
 |---|---|---|
@@ -58,7 +59,7 @@ bun cli/stareproof.ts images/ --out public/img
 | `--check` | Write nothing; exit with 1 when an image could be a third smaller or more. Files Stareproof made are recognised and pass; animations and HDR images are left out. |
 | `--look <look>` | `flicker`, `stare` (default) or `glance`. |
 | `--format <list>` | `avif`, `webp`, `jpeg`, `png`, `png8`, `jxl`. By default each image gets the smallest one. |
-| `--max-size <size>` | The best-looking file within a limit such as `200kb`, instead of a look. Exits with 1 when an image can't be made to fit. |
+| `--max-size <size>` | Stareproof, but never larger than a limit such as `200kb` (200,000 bytes). Where that is too little, the best-looking file that fits. Exits with 1 when an image can't be made to fit. |
 | `--max-edge <px>` | Shrink images whose longest side is over this. |
 | `--widths <list>` | Also write smaller widths, such as `480,960`. |
 | `--json` | Results as JSON. |
@@ -80,10 +81,10 @@ Fails the job when a committed image could be a third smaller or more and still 
 
 | | App | Command line |
 |---|---|---|
-| **Reads** | JPEG, PNG, WebP, AVIF, HEIC/HEIF, JPEG XL, BMP, GIF (first frame) | JPEG, PNG, WebP, AVIF, HEIC/HEIF, JPEG XL |
+| **Reads** | JPEG, PNG, WebP, AVIF, HEIC/HEIF, JPEG XL, BMP, GIF (still images only) | JPEG, PNG, WebP, AVIF, HEIC/HEIF, JPEG XL |
 | **Writes** | AVIF, WebP, JPEG, PNG-8, PNG, JPEG XL | the same |
 
-Metadata such as EXIF and GPS is not carried into the results. Colours are converted to sRGB.
+Results keep the creator, copyright and licence fields (EXIF, IPTC or XMP in, XMP out). Everything else stays behind: location, camera data, thumbnails. JPEG XL results carry no fields. An original that is kept is your own file, untouched, metadata included. Colours are converted to sRGB.
 
 ## Keyboard
 
@@ -101,7 +102,7 @@ Metadata such as EXIF and GPS is not carried into the results. Colours are conve
 
 ## Privacy
 
-There is no server-side code. Files are read, encoded and measured in your browser. The page's Content Security Policy allows connections only to its own origin and to [Simple Analytics](https://simpleanalytics.com) (cookieless page views, no personal data), so the app can't send your images anywhere even by mistake. Session data stays in this browser's storage until you clear it.
+Files are read, encoded and measured in your browser and never sent anywhere. The page's Content Security Policy allows connections only to its own origin, to [Simple Analytics](https://simpleanalytics.com) (cookieless page views, no personal data) and, in a build that sells Pro, to the licence server, which gets a purchase number and never an image. Session data stays in this browser's storage until you clear it.
 
 ## How it works
 
@@ -140,12 +141,19 @@ src/state/    session store, picks, settings, IndexedDB persistence
 src/ui/       React components
 crates/look/  SSIMULACRA2 scorer (Rust)
 cli/          command line tool
-pages/        text of the search pages, turned into HTML at build time
+pages/        text of the search, price and legal pages, turned into HTML at build time
+server/       licence server for Pro (Cloudflare Worker) and its setup guide
 sw/           service worker template
 licenses/     upstream licenses the npm packages don't ship
 ```
 
 The product's name lives in [`src/brand.ts`](src/brand.ts) and its address in `homepage` in `package.json`; the build puts both everywhere else.
+
+## Stareproof Pro
+
+The published app is free for downloads of up to 20 images at a time. A Pro licence takes that limit away and pays for the work on it. What is sold, by whom and where stands in [`shop.json`](shop.json); while its `buyUrl` is empty, nothing is sold and nothing is limited. The command line tool and the action never have a limit.
+
+The source is free under the GPL, this part included: you may build your own copy without it. [`server/README.md`](server/README.md) explains the licence server.
 
 ## Deploy
 

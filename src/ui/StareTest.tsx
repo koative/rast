@@ -182,7 +182,7 @@ export function StareTest({ originalUrl, resultUrl, natural, start, originalByte
             </>
           ) : (
             <>
-              <strong>{answer === small ? 'Right.' : 'Wrong.'}</strong> {verdict(tally)}
+              <strong>{answer === small ? 'Right, that is the smaller file.' : 'You picked the original. That is the point.'}</strong> {verdict(tally)}
             </>
           )}
         </p>

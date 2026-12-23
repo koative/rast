@@ -98,6 +98,16 @@
   color: var(--ink);
 }
 
+/* Why there is no picture. */
+.tile-error {
+  position: absolute;
+  inset: 44px 0 auto;
+  padding: 9px 10px 10px;
+  background: var(--ink);
+  line-height: 1.25;
+  white-space: normal;
+}
+
 .tile-name {
   position: absolute;
   inset: auto 0 0;

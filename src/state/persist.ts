@@ -55,6 +55,8 @@ export interface SavedMeta {
   selectedId: string | null
   view: View
   pinned: Record<string, string>
+  /** Taken away, but not deleted while that can be undone: gone for good when the tab closes. */
+  removed?: string[]
 }
 
 export interface SavedSession {
@@ -105,8 +107,41 @@ function open(): Promise<IDBDatabase> {
   return dbPromise
 }
 
+let ownership: Promise<boolean> | undefined
+
+/**
+ * One tab keeps the session: two would overwrite each other's. The one that has the lock says so to those that ask.
+ * Without an answer it is a page on its way out, as after a reload, and the lock comes free in a moment.
+ */
+function ownsSession(): Promise<boolean> {
+  const locks = (globalThis.navigator as Navigator | undefined)?.locks as LockManager | undefined
+  if (!locks) return Promise.resolve(true)
+  return (ownership ??= new Promise((resolve) => {
+    let owns: boolean | undefined
+    const decide = (answer: boolean) => resolve((owns ??= answer))
+    const tabs = new BroadcastChannel(DB_NAME)
+    tabs.onmessage = ({ data }) => {
+      if (owns && data === 'whose') tabs.postMessage('mine')
+      // Even a page that is just being reloaded may answer: let it finish.
+      if (owns === undefined && data === 'mine') setTimeout(decide, 300, false)
+    }
+    locks
+      .request(DB_NAME, { signal: AbortSignal.timeout(5000) }, () => {
+        decide(true)
+        if (!owns) return
+        tabs.postMessage('mine')
+        // Browsers keep a page that was left for the way back, with its lock: it has to let go, and start over then.
+        window.addEventListener('pageshow', ({ persisted }) => persisted && location.reload())
+        return new Promise<void>((release) => window.addEventListener('pagehide', () => release(), { once: true }))
+      })
+      .catch(() => decide(false))
+    tabs.postMessage('whose')
+  }))
+}
+
 /** Runs one read-write transaction and resolves when it commits. */
 async function write(stores: string[], run: (tx: IDBTransaction) => void): Promise<void> {
+  if (!(await ownsSession())) throw new DOMException('Another tab keeps your images for next time. The ones in this tab are gone when you close it.', 'BlockedError')
   const db = await open()
   const { promise, resolve, reject } = Promise.withResolvers<void>()
   const tx = db.transaction(stores, 'readwrite')
@@ -149,21 +184,19 @@ export function saveMeta(meta: SavedMeta): Promise<void> {
   return write(['meta'], (tx) => tx.objectStore('meta').put(meta, META_KEY))
 }
 
-export function clearSaved(): Promise<void> {
-  return write(['images', 'variants', 'meta'], (tx) => {
-    for (const name of ['images', 'variants', 'meta']) tx.objectStore(name).clear()
-  })
-}
-
-/** The last session, or null when there is none. */
+/** The last session, or null when there is none, or when another tab has it open. */
 export async function loadSaved(): Promise<SavedSession | null> {
+  if (!(await ownsSession())) return null
   const db = await open()
   const tx = db.transaction(['images', 'variants', 'meta'], 'readonly')
-  const [images, variants, meta] = await Promise.all([
+  const [stored, variants, meta] = await Promise.all([
     settle(tx.objectStore('images').getAll()) as Promise<SavedImage[]>,
     settle(tx.objectStore('variants').getAll()) as Promise<SavedVariant[]>,
     settle(tx.objectStore('meta').get(META_KEY)) as Promise<SavedMeta | undefined>,
   ])
+  const removed = meta?.removed ?? []
+  for (const id of removed) void deleteImage(id)
+  const images = stored.filter((i) => !removed.includes(i.id))
   if (images.length === 0) return null
   const known = new Set(images.map((i) => i.id))
   // Order comes from the meta record; images it does not list (written just before a reload) go last.

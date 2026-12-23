@@ -89,13 +89,26 @@ describe('planExport', () => {
     expect(paths(['b'])).toEqual(['x/cafe-2.avif'])
   })
 
+  test('images that differ only in type keep it in the name', () => {
+    const images = [image('a', 'x/a.jpg', [variant('avif', 10)]), image('b', 'x/A.png', [variant('avif', 10)]), image('c', 'a.jpg', [variant('avif', 10)])]
+    const paths = (names: string) => planExport(images, { ...SETTINGS, widths: [], names }).files.map((f) => f.path)
+    expect(paths('{name}')).toEqual(['x/a.jpg.avif', 'x/A.png.avif', 'a.avif'])
+    expect(paths('{name}-{n}')).toEqual(['x/a-1.avif', 'x/A-2.avif', 'a-3.avif'])
+  })
+
+  test('a format that is not made by itself is made when it is asked for', () => {
+    const { files, pending, failed } = planExport([image('a', 'a.jpg', [variant('avif', 10)])], { ...SETTINGS, enabled: ['avif', 'png'], widths: [], exportContent: 'png' })
+    expect(files).toMatchObject([{ path: 'a.png', blob: null, encode: { spec: { format: 'png' } } }])
+    expect({ pending, failed }).toEqual({ pending: 0, failed: [] })
+  })
+
   test('counts images that are waiting and images that failed', () => {
     const images = [
       image('a', 'a.jpg', [variant('avif', 1, 'encoding')]),
       image('b', 'b.jpg', [], { status: 'error' }),
       image('c', 'c.jpg', [variant('jpeg', 1, 'error'), variant('avif', 1)]),
     ]
-    expect(planExport(images, { ...SETTINGS, exportContent: 'jpeg' })).toMatchObject({ files: [], pending: 1, failed: 2 })
+    expect(planExport(images, { ...SETTINGS, exportContent: 'jpeg' })).toMatchObject({ files: [], pending: 1, failed: ['b.jpg', 'c.jpg'] })
   })
 })
 

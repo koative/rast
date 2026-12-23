@@ -18,17 +18,19 @@ export interface Moment {
   past: boolean
   /** Pulled against the catch, not yet past it. */
   taut: boolean
+  /** Taut, and this pull ends there: the next one can go past. */
+  firm: boolean
   /** File at the thread, per photo; null = the original. */
   at: Record<string, string | null>
   /** Folder: photos whose thread has caught during this pull. */
   caught: number
   /** Presses of the down key against the catch so far. */
   tries: number
-  /** What the zoom button does next. */
-  zoom: 'closer' | 'whole' | 'fill'
+  /** Of the photo's own pixels, in percent. */
+  zoom: number
 }
 
-export const STILL: Moment = { pulling: false, past: false, taut: false, at: {}, caught: 0, tries: 0, zoom: 'closer' }
+export const STILL: Moment = { pulling: false, past: false, taut: false, firm: false, at: {}, caught: 0, tries: 0, zoom: 100 }
 
 export interface ThreadHandlers {
   onRest(id: string, key: string | null): void
@@ -146,6 +148,7 @@ export class Thread {
   #pinch = 0
   #lastTap = 0
   #wheelEnd = 0
+  /** The pull began at the catch: only such a pull can go past it. */
   #fromCatch = false
   #hint = 0
 
@@ -253,16 +256,18 @@ export class Thread {
     this.#wake()
   }
 
-  /** Shows the whole photo, goes closer, fills the window: each press the next that makes a difference. */
+  /** 100%, and from there the whole photo. */
   zoom(): void {
-    this.#zoomTo(this.#nextZoom(this.#active), this.#W / 2, this.#H / 2)
-  }
-
-  #zoomTo(next: Moment['zoom'], x: number, y: number): void {
     if (this.#scene.mode !== 'stage') return
     const c = this.#active
-    if (next === 'closer') this.#aim(c, x, y)
-    c.toZ = next === 'closer' ? Math.max(2, 1 / c.toS) : next === 'whole' ? this.#wholeZ(c) : 1
+    this.#zoomTo(Math.abs(c.toZ / this.#actualZ(c) - 1) < 0.01 ? this.#wholeZ(c) : this.#actualZ(c), this.#W / 2, this.#H / 2)
+  }
+
+  #zoomTo(z: number, x: number, y: number): void {
+    if (this.#scene.mode !== 'stage') return
+    const c = this.#active
+    if (z > c.toZ) this.#aim(c, x, y)
+    c.toZ = z
     this.#layout()
     this.#wake()
   }
@@ -404,13 +409,8 @@ export class Thread {
     return Math.min(1, this.#W / width / toS, (bottom - top) / height / toS)
   }
 
-  #nextZoom(c: Cell | undefined): Moment['zoom'] {
-    if (!c) return 'closer'
-    const whole = this.#wholeZ(c)
-    const cropped = whole < 0.9
-    if (c.toZ > 1.01) return cropped ? 'fill' : 'whole'
-    return cropped && c.toZ > whole + 0.01 ? 'whole' : 'closer'
-  }
+  /** One image pixel on one screen pixel: what the looks are measured for, and what the blind test calls 100%. */
+  #actualZ = ({ toS }: Cell) => 1 / (toS * (window.devicePixelRatio || 1))
 
   /** A photo shown whole gets the thread's whole way on it, so that the seam is always on the picture. */
   #spanOf(c: Cell, reach: number): Span {
@@ -552,18 +552,20 @@ export class Thread {
     const { mode, photos } = this.#scene
     const c = this.#active as Cell | undefined
     const pull = this.#pull
+    const taut = pull !== null && c !== undefined && !this.#past && pull.raw - this.#stopY(c) > 6
     const moment: Moment = {
       pulling: pull !== null,
       past: c !== undefined && mode !== 'folder' && (pull ? this.#past : this.#isPast(c)),
-      taut: pull !== null && c !== undefined && !this.#past && pull.raw - this.#stopY(c) > 6,
+      taut,
+      firm: taut && !this.#fromCatch,
       at: Object.fromEntries(this.#cells.filter((cell) => cell.toW > 0).map((cell) => [cell.photo.id, cell.file?.key ?? null])),
       caught: pull && mode === 'folder' ? this.#cells.filter((cell) => cell.toW > 0 && pull.raw > this.#stopY(cell) + 2).length : 0,
       tries: this.#tries,
-      zoom: this.#nextZoom(c),
+      zoom: c && mode === 'stage' ? Math.round(100 * (c.toZ / this.#actualZ(c))) : 100,
     }
     const was = this.#moment
     const same =
-      (['pulling', 'past', 'taut', 'caught', 'tries', 'zoom'] as const).every((k) => was[k] === moment[k]) &&
+      (['pulling', 'past', 'taut', 'firm', 'caught', 'tries', 'zoom'] as const).every((k) => was[k] === moment[k]) &&
       Object.keys(was.at).length === Object.keys(moment.at).length &&
       photos.every((p) => was.at[p.id] === moment.at[p.id])
     if (same) return
@@ -654,8 +656,9 @@ export class Thread {
       else if (c.shown) this.#put(ctx, photo, c.shown, x, y, w, h)
       const heat = this.#pixels.get(photo.heat)
       if (heat && !this.#pull) {
-        ctx.fillStyle = 'rgb(0 0 0 / .55)'
+        ctx.fillStyle = 'rgb(0 0 0 / .4)'
         ctx.fillRect(x, y, w, h)
+        ctx.globalAlpha = 0.75
         ctx.drawImage(heat, x, y, w, h)
       }
     }
@@ -815,6 +818,7 @@ export class Thread {
       if (folder && o !== c) o.ax = 0.5
     }
     this.#past = !folder && this.#isPast(c)
+    this.#fromCatch = !folder && !this.#past && Math.abs(c.pin - this.#stopY(c)) < 3
     this.#pull = { raw: c.pin, x, cell: c, touch, caught: false, asked: -1 }
     this.#tries = 0
     this.#touched = true
@@ -843,7 +847,7 @@ export class Thread {
     }
     const stop = this.#stopY(c)
     if (this.#past && pull.raw < stop) this.#past = false
-    else if (!this.#past && pull.raw > stop + this.#limit && this.#canPass(c)) {
+    else if (!this.#past && this.#fromCatch && pull.raw > stop + this.#limit && this.#canPass(c)) {
       this.#past = true
       c.whip = true
       c.bendV = 500
@@ -953,7 +957,8 @@ export class Thread {
       return
     }
     if (e.timeStamp - this.#lastTap < 320) {
-      this.#zoomTo(this.#active.toZ > 1.01 ? 'fill' : 'closer', e.clientX, e.clientY)
+      const c = this.#active
+      this.#zoomTo(c.toZ > 1.01 ? 1 : Math.max(2, this.#actualZ(c)), e.clientX, e.clientY)
       this.#lastTap = 0
     } else this.#lastTap = e.timeStamp
   }
@@ -969,7 +974,6 @@ export class Thread {
     this.#wake()
   }
 
-  /** A flick always stops at the catch: only a new push from there can break it. */
   #wheel(e: WheelEvent): void {
     const { mode } = this.#scene
     // The start page scrolls, and so do the menus and the rows along the bottom.
@@ -988,10 +992,7 @@ export class Thread {
       c.cy = this.#within(c.cy + (e.deltaY * unit) / h, this.#H / h)
       return this.#wake()
     }
-    if (!this.#pull) {
-      this.#grab(mode === 'folder' ? e.clientX : c.x + c.w * c.ax, false)
-      this.#fromCatch = mode === 'stage' && !this.#past && Math.abs(c.pin - this.#stopY(c)) < 3
-    }
+    if (!this.#pull) this.#grab(mode === 'folder' ? e.clientX : c.x + c.w * c.ax, false)
     const pull = this.#pull!
     let raw = pull.raw + e.deltaY * unit * 0.5
     if (!this.#past && !this.#fromCatch) {
@@ -1019,7 +1020,7 @@ export class Thread {
     const c = this.#active
     const before = this.#rect(c)
     const [u, v] = [(x - before.x) / before.w, (y - before.y) / before.h]
-    c.z = c.toZ = clamp(c.z * factor, this.#wholeZ(c), Math.max(6, 3 / c.toS))
+    c.z = c.toZ = clamp(c.z * factor, Math.min(this.#wholeZ(c), this.#actualZ(c)), Math.max(6, 3 / c.toS))
     const { w, h } = this.#rect(c)
     c.cx = this.#within(u + (c.w / 2 - (x - c.x)) / w, c.w / w)
     c.cy = this.#within(v + (this.#H / 2 - y) / h, this.#H / h)

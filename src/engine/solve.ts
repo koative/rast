@@ -1,4 +1,4 @@
-import { getLook, type Goal, type LookId } from './formats'
+import { getLook, LIMIT_LOOK, type Goal, type LookId } from './formats'
 
 export interface Attempt {
   quality: number
@@ -26,7 +26,7 @@ interface Curve {
   /** First quality to try, and how much `value` rises per quality step until two attempts say better. */
   start: number
   slope: number
-  /** How far past the target solveSampled() lets a met result land rather than spend another full encode. */
+  /** How far past the target solveSampled() aims, so that the full image does not just miss it. */
   slack: number
 }
 
@@ -81,50 +81,64 @@ function nearest(memo: Map<number, Attempt>, to: Attempt): Attempt | undefined {
   return [...memo.values()].filter((a) => a !== to).sort((a, b) => distance(a) - distance(b))[0]
 }
 
-/**
- * Measures until two neighbouring qualities sit on either side of the target, or the range ends first. With
- * `within`, also stops at an attempt that meets the goal by less than that.
- */
-async function bracket(curve: Curve, range: Range, at: Evaluate<Attempt>, memo: Map<number, Attempt>, within = 0): Promise<void> {
-  const { value, target } = curve
-  let streak = 0
-  let lastSide = 0
-  for (let tries = 0; ; tries++) {
-    const [above, below] = neighbours(curve, memo)
-    const low = below ? below.quality : range.min - 1
-    const high = above ? above.quality : range.max + 1
-    const met = curve.wants === 'above' ? above : below
-    if (high - low <= 1 || (met && Math.abs(value(met) - target) < within)) return
+/** Attempts in a row that landed on the same side of the target. */
+interface Streak {
+  side: number
+  length: number
+}
 
-    let guess: number
-    if (above && below) {
-      const share = (target - value(below)) / (value(above) - value(below))
-      guess = low + share * (high - low)
-      // A bent curve keeps landing on one side: step further from that end each time, up to a bisection.
-      if (streak > 1) {
-        const reach = (from: number) => Math.min((high - low) / 2, Math.max(1, Math.abs(from - guess)) * 2 ** (streak - 1))
-        guess = lastSide > 0 ? high - reach(high) : low + reach(low)
-      }
-    } else {
-      // Not crossed yet: follow the slope of the two nearest attempts (the default one until there are two).
-      const near = above ?? below
-      const next = near && nearest(memo, near)
-      const slope = next ? (value(next) - value(near)) / (next.quality - near.quality) : curve.slope
-      const step = near ? (target - value(near)) / slope : 0
-      // A flat curve, or a fourth step without crossing: the end of the range settles whether the target is reachable.
-      if (near && (tries > 3 || slope < curve.slope / 20)) guess = above ? range.min : range.max
-      // Curves flatten towards the top: step a little further than the slope says, and further each time.
-      else guess = near ? near.quality + Math.sign(step) * Math.max(Math.abs(step) * 1.25, 2 ** (tries - 1)) : curve.start
+/** The next quality to measure, or null when two neighbouring ones sit on either side of the target or the range ends first. */
+function propose(curve: Curve, range: Range, memo: Map<number, Attempt>, tries: number, streak: Streak): number | null {
+  const { value, target } = curve
+  const [above, below] = neighbours(curve, memo)
+  const low = below ? below.quality : range.min - 1
+  const high = above ? above.quality : range.max + 1
+  if (high - low <= 1) return null
+
+  let guess: number
+  if (above && below) {
+    const share = (target - value(below)) / (value(above) - value(below))
+    guess = low + share * (high - low)
+    // A bent curve keeps landing on one side: step further from that end each time, up to a bisection.
+    if (streak.length > 1) {
+      const reach = (from: number) => Math.min((high - low) / 2, Math.max(1, Math.abs(from - guess)) * 2 ** (streak.length - 1))
+      guess = streak.side > 0 ? high - reach(high) : low + reach(low)
     }
-    const quality = Math.min(high - 1, Math.max(low + 1, Math.round(guess)))
-    const side = value(await at(quality)) >= target ? 1 : -1
-    streak = side === lastSide ? streak + 1 : 1
-    lastSide = side
+  } else {
+    // Not crossed yet: follow the slope of the two nearest attempts (the default one until there are two).
+    const near = above ?? below
+    const next = near && nearest(memo, near)
+    const slope = next ? (value(next) - value(near)) / (next.quality - near.quality) : curve.slope
+    const step = near ? (target - value(near)) / slope : 0
+    // A flat curve, or a fourth step without crossing: the end of the range settles whether the target is reachable.
+    if (near && (tries > 3 || slope < curve.slope / 20)) guess = above ? range.min : range.max
+    // Curves flatten towards the top: step a little further than the slope says, and further each time.
+    else guess = near ? near.quality + Math.sign(step) * Math.max(Math.abs(step) * 1.25, 2 ** (tries - 1)) : curve.start
+  }
+  return Math.min(high - 1, Math.max(low + 1, Math.round(guess)))
+}
+
+/** Measures what propose() asks for until that is nothing, or until `enough` says so. */
+async function bracket<A extends Attempt>(
+  curve: Curve,
+  range: Range,
+  at: Evaluate<A>,
+  memo: Map<number, A>,
+  enough: (met: A | undefined, next: number, tries: number) => boolean | Promise<boolean> = () => false,
+): Promise<void> {
+  let streak: Streak = { side: 0, length: 0 }
+  for (let tries = 0; ; tries++) {
+    const quality = propose(curve, range, memo, tries, streak)
+    if (quality === null) return
+    const met = neighbours(curve, memo)[curve.wants === 'above' ? 0 : 1]
+    if (await enough(met, quality, tries)) return
+    const side = curve.value(await at(quality)) >= curve.target ? 1 : -1
+    streak = { side, length: side === streak.side ? streak.length + 1 : 1 }
   }
 }
 
 /**
- * Smallest integer quality that reaches a look, or the best-scoring one within a byte limit. Where the score
+ * Smallest integer quality that reaches a look; with a byte limit the one for LIMIT_LOOK, or the best-scoring one that fits. Where the score
  * wobbles, it is a quality whose lower neighbour misses the look; an even lower one may reach it again. The returned
  * attempt was really measured and `met` describes it; out of reach, it is the closest attempt. Pass the same memo
  * for every goal of one image and format.
@@ -138,6 +152,10 @@ export async function solve<A extends Attempt>(
   const at = remember(evaluate, memo)
   if (goal.kind === 'quality') return { ...(await at(goal.quality)), met: true }
   if (goal.kind === 'lossless') return { ...(await at(range.max)), met: true }
+  if (goal.kind === 'fit') {
+    const wanted = await solve({ kind: 'look', look: LIMIT_LOOK }, range, evaluate, memo)
+    if (wanted.met && wanted.bytes <= goal.maxBytes) return wanted
+  }
   const curve = curveOf(goal, range)
   await bracket(curve, range, at, memo)
   return answer(curve, memo)
@@ -149,16 +167,20 @@ export interface Trials<A extends Attempt> {
   memo: Map<number, A>
 }
 
-/** Full-size encodes one goal may spend on landing within the slack; from then on it settles for less. */
-const FULL_TRIES = 3
+/** Full-size encodes the sample may guide; if they all land on one side of the target it is no use for this image. */
+const GUIDED = 2
+/** Full-size encodes one goal may spend on more than reaching its target. */
+const FULL_TRIES = 5
+/** What another full encode has to promise: a file this much smaller, or this much closer to the byte limit. */
+const WORTH = 0.05
 
 /**
  * solve() for images too big to search on: search on a small sample, encode the full image at the quality found
- * there, and correct by how far the full result lands from the sample's. The answer is always a full attempt, and
- * a met look is never below its score. It is near the smallest file, not exactly it: a result less than a point
- * above the score (or 5% under a byte limit) is taken without trying the next lower qualities, and after
- * FULL_TRIES full encodes one further off is. Replayed on the measured curves of four images, that made files 1%
- * larger than the smallest on average, 12% at worst.
+ * there, and correct by how far the full result lands from the sample's. On smooth pictures the sample's curve is too
+ * different to close in with, so after that the full attempts are followed instead. The answer is always one of them,
+ * and a met look is never below its score. It is near the smallest file, not exactly it: the search ends when the next
+ * quality to try would change the file by less than WORTH. That is counted in bytes, not in score, because near the
+ * top of WebP's range half a point can be a third of the file.
  */
 export async function solveSampled<A extends Attempt>(
   goal: Goal,
@@ -169,37 +191,38 @@ export async function solveSampled<A extends Attempt>(
   pixelRatio: number,
 ): Promise<A & { met: boolean }> {
   if (goal.kind === 'quality' || goal.kind === 'lossless') return solve(goal, range, full.evaluate, full.memo)
+  if (goal.kind === 'fit') {
+    const wanted = await solveSampled({ kind: 'look', look: LIMIT_LOOK }, range, sample, full, pixelRatio)
+    if (wanted.met && wanted.bytes <= goal.maxBytes) return wanted
+  }
   const curve = curveOf(goal, range)
   const up = curve.wants === 'above'
   const onSample = remember(sample.evaluate, sample.memo)
   const onFull = remember(full.evaluate, full.memo)
-  // Aim for the middle of the slack: a sample result just past the target would often miss it on the full image.
+  // Aim a little past the target: a sample result just past it would often miss it on the full image.
   const aim = curve.target + ((up ? 1 : -1) * curve.slack) / 4
 
-  for (let tries = 0; ; tries++) {
-    const [above, below] = neighbours(curve, full.memo)
-    const low = below ? below.quality : range.min - 1
-    const high = above ? above.quality : range.max + 1
-    const met = up ? above : below
-    const stride = 2 ** Math.max(0, tries - FULL_TRIES + 1)
-    if (high - low <= 1 || (met && Math.abs(curve.value(met) - curve.target) < curve.slack * stride)) break
-
-    // Full attempts tell how the sample differs from the whole image; the one closer to the target counts for more.
-    let shift = up ? 0 : Math.log(pixelRatio)
-    const near = [above, below].filter((a) => a !== undefined)
-    if (near.length > 0) {
-      const weights = near.map((a) => 1 / (Math.abs(curve.value(a) - curve.target) + 0.001))
-      const shifts = await Promise.all(near.map(async (a) => curve.value(a) - curve.value(await onSample(a.quality))))
-      shift = shifts.reduce((sum, s, i) => sum + s * weights[i], 0) / weights.reduce((a, b) => a + b)
-    }
+  /** The quality whose sample result, corrected by the nearest full attempt, answers the goal. */
+  const guided = async (near: A | undefined): Promise<number> => {
+    const shift = near ? curve.value(near) - curve.value(await onSample(near.quality)) : up ? 0 : Math.log(pixelRatio)
     const shifted = { ...curve, target: aim - shift }
-    await bracket(shifted, range, onSample, sample.memo, curve.slack / 2)
+    await bracket(shifted, range, onSample, sample.memo, (met) => met !== undefined && Math.abs(curve.value(met) - shifted.target) < curve.slack / 2)
     const found = answer(shifted, sample.memo)
     // Out of reach on the sample: only the end of the range can still meet the goal.
-    let quality = found.met ? found.quality : up ? range.max : range.min
-    // The sample keeps misleading: take ever larger steps from the last miss instead.
-    if (stride > 1) quality = up ? Math.max(quality, low + stride) : Math.min(quality, high - stride)
-    await onFull(Math.min(high - 1, Math.max(low + 1, quality)))
+    return found.met ? found.quality : up ? range.max : range.min
   }
+  /** Whether the file at `met` is as good as the one at the next quality, or enough has been spent. */
+  const enough = async (met: A | undefined, next: number, tries: number) =>
+    met !== undefined && (tries >= FULL_TRIES || Math.abs(Math.log((await onSample(next)).bytes / (await onSample(met.quality)).bytes)) < WORTH)
+
+  let tries = 0
+  for (; tries < GUIDED; tries++) {
+    const [above, below] = neighbours(curve, full.memo)
+    if (above && below) break
+    const quality = await guided(above ?? below)
+    if (full.memo.has(quality) || (await enough(up ? above : below, quality, tries))) break
+    await onFull(quality)
+  }
+  await bracket(curve, range, onFull, full.memo, (met, next, more) => enough(met, next, tries + more))
   return answer(curve, full.memo)
 }

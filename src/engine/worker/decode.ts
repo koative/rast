@@ -1,7 +1,9 @@
 // Wasm decoders are dynamic imports on purpose: each codec (and its multi-MB wasm) loads only
 // when a source actually needs it, keeping the worker's initial chunk wasm-free.
+import { boxProfile, convertToSrgb } from '../color'
+import { readCredits, type Credits } from '../credits'
 import { outputSize, type Resize } from '../formats'
-import { sniffFile } from '../sniff'
+import { isAnimated, sniff, sniffFile } from '../sniff'
 import { PATCH_SIZE, type PatchRect } from './protocol'
 import type { LibHeif } from 'libheif-js/libheif-wasm/libheif-bundle.mjs'
 
@@ -13,6 +15,8 @@ export interface Decoded {
   hasAlpha: boolean
   /** false when the browser could not decode the source and a wasm decoder was used. */
   native: boolean
+  /** Who made it, from the file's metadata. All else in there stays behind: place, camera, thumbnail. */
+  credits: Credits | null
   /** Deterministic 1:1 detail crop rect (see detailRect). */
   patch: PatchRect
 }
@@ -139,14 +143,22 @@ async function decodeHeic(source: Blob): Promise<ImageData> {
     libheif = factory()
   }
   const decoder = new libheif.HeifDecoder()
-  const images = decoder.decode(new Uint8Array(await source.arrayBuffer()))
+  const bytes = new Uint8Array(await source.arrayBuffer())
+  const images = decoder.decode(bytes)
   try {
     const primary = images.find((img) => img.is_primary()) ?? images[0]
     if (!primary) throw new Error('HEIC: no image found')
     const target = new ImageData(primary.get_width(), primary.get_height())
     const { promise, resolve, reject } = Promise.withResolvers<ImageData>()
     primary.display(target, (result) => (result ? resolve(result) : reject(new Error('HEIC: decode failed'))))
-    return await promise
+    const image = await promise
+    const profile = boxProfile(bytes)
+    try {
+      if (profile) convertToSrgb(image, profile)
+    } catch {
+      // A rare kind of profile: colours a little off are better than no picture.
+    }
+    return image
   } finally {
     for (const img of images) img.free()
     if (decoder.decoder) libheif.heif_context_free(decoder.decoder)
@@ -180,7 +192,17 @@ export async function decodePixels(file: Blob): Promise<{ imageData: ImageData; 
   }
 }
 
+/** What the browser's decoder says nothing about: that there are more frames than the one it gives, and whose picture it is. */
+async function readCreditsOfStill(source: Blob): Promise<Credits | null> {
+  const bytes = new Uint8Array(await source.arrayBuffer())
+  const type = sniff(bytes)
+  if (type === null) return null
+  if (isAnimated(bytes, type)) throw new Error('It is animated, and only still images can be made smaller here. The file was left as it is.')
+  return readCredits(bytes, type)
+}
+
 export async function decodeSource(source: Blob, resize: Resize): Promise<Decoded> {
+  const credits = await readCreditsOfStill(source)
   const { imageData: full, native } = await decodePixels(source)
   const size = outputSize(full.width, full.height, resize)
   const imageData =
@@ -193,6 +215,7 @@ export async function decodeSource(source: Blob, resize: Resize): Promise<Decode
     sourceHeight: full.height,
     hasAlpha: hasAnyAlpha(full),
     native,
+    credits,
     patch: detailRect(imageData),
   }
 }

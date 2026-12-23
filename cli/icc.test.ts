@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { deflateSync } from 'node:zlib'
 import './compress'
-import { convertToSrgb, orient, readMetadata } from './icc'
+import { convertToSrgb } from '../src/engine/color'
+import { orient, readMetadata } from './icc'
 
 const ascii = (text: string) => [...text].map((c) => c.charCodeAt(0))
 const u32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]
@@ -84,13 +85,11 @@ describe('readMetadata', () => {
     expect([...readMetadata(jpeg, 'jpeg').icc!]).toEqual([...profile])
   })
 
-  test('png: inflates the profile and notices animation', () => {
+  test('png: inflates the profile', () => {
     const chunk = (type: string, data: number[]) => [...u32(data.length), ...ascii(type), ...data, 0, 0, 0, 0]
     const icc = [...ascii('Display\0'), 0, ...deflateSync(profile)]
-    const png = new Uint8Array([...new Array(8).fill(0), ...chunk('IHDR', new Array(13).fill(0)), ...chunk('acTL', new Array(8).fill(0)), ...chunk('iCCP', icc), ...chunk('IDAT', [])])
-    const { icc: found, animated } = readMetadata(png, 'png')
-    expect([...found!]).toEqual([...profile])
-    expect(animated).toBe(true)
+    const png = new Uint8Array([...new Array(8).fill(0), ...chunk('IHDR', new Array(13).fill(0)), ...chunk('iCCP', icc), ...chunk('IDAT', [])])
+    expect([...readMetadata(png, 'png').icc!]).toEqual([...profile])
   })
 
   test('avif: finds the turn, the mirror and colours it cannot convert', () => {

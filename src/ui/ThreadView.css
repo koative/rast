@@ -206,16 +206,10 @@
   transition: opacity 0.25s;
 }
 
-.thread[data-quiet='true'] :is(.say, .marks),
-.app:has(.thread:is([data-quiet='true'], [data-original='true'])) .nav,
+.app:has(.thread[data-original='true']) .nav,
 .app:has([data-pulling='true']) .nav {
   opacity: 0;
   pointer-events: none;
-}
-
-/* Gone, not faded: the size stands right on the thread then. */
-.thread[data-quiet='true'] :is(.read > span, .read label) {
-  display: none;
 }
 
 @media (max-width: 720px) {

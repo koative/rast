@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import { fromFileList } from './engine/ingest'
 import { LOOKS } from './engine/formats'
 import { currentPick, formatVariant } from './state/pick'
-import { addFiles, downloadVariant, moveSelection, pin, removeImage, setLook, setView, tick, useSession } from './state/session'
+import { addFiles, downloadPick, moveSelection, pin, removeImage, setLook, setView, tick, useSession } from './state/session'
 import { useSettings } from './state/settings'
 import { useViewer } from './state/viewer'
 import { DropHint, Notice, Shortcuts } from './ui/Overlays'
 import { ingestTransfer, pickFiles } from './ui/pickers'
+import { ProDialog } from './ui/ProDialog'
 import { Sheet } from './ui/Sheet'
 import { Stage } from './ui/Stage'
 import { Start } from './ui/Start'
@@ -18,7 +19,11 @@ import { useSlices } from './ui/useSlices'
 const PAGE = document.getElementById('root')!.dataset
 
 export default function App() {
-  const count = useSession((s) => s.order.length)
+  const order = useSession((s) => s.order)
+  const count = order.length
+  // The start page can come back over open images. It leaves again as soon as images come or go.
+  const [away, setAway] = useState<readonly string[] | null>(null)
+  const start = count === 0 || away === order
   const restored = useSession((s) => s.restored)
   const view = useSession((s) => s.view)
   const grid = useViewer((s) => s.grid)
@@ -27,12 +32,13 @@ export default function App() {
   useShortcuts()
 
   return (
-    <div className="app" data-empty={count === 0} data-view={view}>
-      <TopBar />
-      {!restored ? null : count === 0 ? <Start title={PAGE.title} lead={PAGE.lead} /> : view === 'grid' && (grid || count > slices) ? <Sheet /> : <Stage />}
+    <div className="app" data-empty={start} data-view={view}>
+      <TopBar start={start} onStart={(on) => setAway(on ? order : null)} />
+      {!restored ? null : start ? <Start title={PAGE.title} lead={PAGE.lead} /> : view === 'grid' && (grid || count > slices) ? <Sheet /> : <Stage />}
       {dragging && <DropHint />}
       <Shortcuts />
       <Notice />
+      <ProDialog />
     </div>
   )
 }
@@ -106,10 +112,11 @@ function useShortcuts() {
         return
       }
       // Inside a menu or panel the keys belong to it, not to the photo behind.
-      if (mod || e.altKey || target.closest('[popover]')) return
+      if (mod || e.altKey || target.closest('[popover], dialog')) return
 
       const session = useSession.getState()
-      const image = session.selectedId ? session.images[session.selectedId] : null
+      // Behind the start page the images are out of sight, and out of reach of the keys.
+      const image = session.selectedId && !document.querySelector('.start') ? session.images[session.selectedId] : null
       const settings = useSettings.getState()
 
       // The start page scrolls with these keys, unless the ring has the focus.
@@ -166,8 +173,7 @@ function useShortcuts() {
           setView('stage')
           break
         case 'd': {
-          const key = image ? currentPick(image, settings) : null
-          if (image && key) downloadVariant(image.id, key)
+          if (image) downloadPick(image.id)
           break
         }
         case 'Backspace':

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import encodeJpeg from '@jsquash/jpeg/encode.js'
@@ -102,6 +102,18 @@ describe('--out', () => {
     expect(code).toBe(1)
     expect(err).toContain('broken.jpg')
     expect(out).toContain('photo.webp')
+  })
+
+  test('refuses a JPEG that was only half downloaded', async () => {
+    const whole = await readFile(join(dir, 'in/photo.jpg'))
+    await writeFile(join(dir, 'half.jpg'), whole.subarray(0, whole.length / 2))
+    // Something after the end of the picture is normal: phones store a second one there.
+    await writeFile(join(dir, 'more.jpg'), new Uint8Array([...whole, 1, 2, 3]))
+    const { out, err, code } = await run('half.jpg', 'more.jpg', '--out', 'halves', '--format', 'webp')
+    expect(code).toBe(1)
+    expect(err).toContain('half.jpg: the file is cut off')
+    expect(out).toContain('more.webp')
+    expect(await readdir(join(dir, 'halves'))).toEqual(['more.webp'])
   })
 })
 

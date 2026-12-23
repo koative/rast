@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { FORMATS, outputPath, renamed, outputSize, plannedSpecs, variantKey, type VariantSpec } from './formats'
+import { FORMATS, formatsFor, outputPath, renamed, outputSize, plannedSpecs, variantKey, type VariantSpec } from './formats'
 
 const avif: VariantSpec = { format: 'avif', goal: { kind: 'look', look: 'stare' } }
 
@@ -76,4 +76,12 @@ describe('outputPath', () => {
     expect(outputPath('v1.2/my.photo.final.png', avif)).toBe('v1.2/my.photo.final.avif')
     expect(outputPath('v1.2/noext', avif)).toBe('v1.2/noext.avif')
   })
+})
+
+test('formatsFor: no PNG of a photo that was compressed already, no WebP past its size, but always something', () => {
+  const photo = { sourceType: 'jpeg', hasAlpha: false, width: 4000, height: 3000 } as const
+  expect(formatsFor(['avif', 'webp', 'png-lossy', 'png'], photo)).toEqual(['avif', 'webp'])
+  expect(formatsFor(['png-lossy', 'png'], photo)).toEqual(['png-lossy', 'png'])
+  expect(formatsFor(['avif', 'png'], { ...photo, sourceType: 'heic', hasAlpha: true })).toEqual(['avif', 'png'])
+  expect(formatsFor(['avif', 'webp', 'png'], { ...photo, sourceType: 'png', height: 18_000 })).toEqual(['avif', 'png'])
 })

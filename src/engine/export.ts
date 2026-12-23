@@ -37,7 +37,9 @@ function sanitizeSegments(path: string): string[] {
         // oxlint-disable-next-line no-control-regex
         .replace(/[\u0000-\u001f<>:"|?*]/g, '_')
         .replace(/[. ]+$/, '')
-        .trim(),
+        .trim()
+        // Windows keeps these names for devices, whatever comes after the dot.
+        .replace(/^(con|prn|aux|nul|com\d|lpt\d)(?=\.|$)/i, '_$&'),
     )
     .filter((seg) => seg !== '' && seg !== '.' && seg !== '..')
   return segments.length > 0 ? segments : ['file']
@@ -69,33 +71,33 @@ export async function pickDirectory(): Promise<FileSystemDirectoryHandle | null>
   }
 }
 
-/** Whether writing the files into a folder would replace one of the images they were made from. */
-async function holdsSource(root: FileSystemDirectoryHandle, files: readonly ExportEntry[], sources: readonly File[]): Promise<boolean> {
+/** Whether one of the names is in use there, by a file or a folder. */
+async function isTaken(root: FileSystemDirectoryHandle, files: readonly ExportEntry[]): Promise<boolean> {
   for (const { path } of files) {
     const segments = path.split('/')
     const name = segments.pop() as string
     try {
       let dir = root
       for (const segment of segments) dir = await dir.getDirectoryHandle(segment)
-      const there = await (await dir.getFileHandle(name)).getFile()
-      if (sources.some((s) => s.size === there.size && s.lastModified === there.lastModified)) return true
+      await dir.getFileHandle(name)
+      return true
     } catch (err) {
-      // Nothing there, or a folder: no source to lose. Anything else would fail the export as well.
-      if (!(err instanceof DOMException && (err.name === 'NotFoundError' || err.name === 'TypeMismatchError'))) throw err
+      if (err instanceof DOMException && err.name === 'TypeMismatchError') return true
+      if (!(err instanceof DOMException && err.name === 'NotFoundError')) throw err
     }
   }
   return false
 }
 
 /**
- * Writes entries under a directory, creating nested folders. When that would replace one of the sources, all of them
- * go into a folder of their own, so names in the exported HTML stay right. Returns that folder's name, or null.
+ * Writes entries under a directory, creating nested folders. Never replaces a file: when a name is in use, all of
+ * them go into a new folder, so names in the exported HTML stay right. Returns that folder's name, or null.
  */
-export async function saveToDirectory(picked: FileSystemDirectoryHandle, entries: ExportEntry[], sources: readonly File[]): Promise<string | null> {
+export async function saveToDirectory(picked: FileSystemDirectoryHandle, entries: ExportEntry[]): Promise<string | null> {
   const files = finalPaths(entries)
   let root = picked
   let folder: string | null = null
-  for (let n = 1; await holdsSource(root, files, sources); n++) {
+  for (let n = 1; await isTaken(root, files); n++) {
     folder = n === 1 ? NAME.toLowerCase() : `${NAME.toLowerCase()} (${n})`
     root = await picked.getDirectoryHandle(folder, { create: true })
   }

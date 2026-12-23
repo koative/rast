@@ -1,5 +1,6 @@
 .output {
-  padding: 4px 24px 24px;
+  padding: 4px var(--edge) 0;
+  scroll-padding-bottom: calc(var(--bar) + 12px);
 }
 
 @media (min-width: 721px) {
@@ -8,7 +9,7 @@
   }
 }
 
-/* On a phone the panel covers the screen: the way out stays under the thumb. */
+/* The way out stays in sight, on a phone under the thumb. */
 .output-done {
   position: sticky;
   bottom: 0;
@@ -18,11 +19,31 @@
   margin: 20px calc(-1 * var(--edge)) 0;
 }
 
+.output-more {
+  margin-top: 18px;
+}
+
+.output-more summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
+}
+
+.output-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.output-more[open] .caret {
+  transform: rotate(180deg);
+}
+
 @media (max-width: 720px) {
   .output {
     max-height: var(--room);
-    padding: 0 var(--edge);
-    scroll-padding-bottom: calc(var(--bar) + 12px);
   }
 }
 
@@ -79,6 +100,11 @@
 @media (max-height: 500px) and (min-width: 600px) {
   .output {
     width: auto;
+  }
+
+  /* Little height as it is: here it waits at the end. */
+  .output-done {
+    position: static;
   }
 
   .output-presets {

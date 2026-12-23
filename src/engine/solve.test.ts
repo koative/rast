@@ -93,20 +93,20 @@ describe('solve for a look', () => {
 })
 
 describe('solve for a byte limit', () => {
-  test('the best score that fits, exactly at the limit included', async () => {
-    for (const quality of [12, 40, 75, 93]) {
+  test('too small for the look: the best score that fits, exactly at the limit included', async () => {
+    for (const quality of [12, 40, 59]) {
       for (const slackBytes of [0, 10]) {
         const e = encoder(CURVES.concave)
         const found = await solve(fit(size(quality) + slackBytes), RANGE, e.evaluate, e.memo)
         expect(found).toMatchObject({ quality, met: true })
-        expect(e.calls.length).toBeLessThanOrEqual(7)
+        expect(e.calls.length).toBeLessThanOrEqual(10)
       }
     }
   })
 
-  test('a generous limit takes the highest quality', async () => {
+  test('a limit with room to spare is not filled up: the smallest file that looks the same is enough', async () => {
     const e = encoder(CURVES.concave)
-    expect(await solve(fit(1e9), RANGE, e.evaluate, e.memo)).toMatchObject({ quality: 100, met: true })
+    for (const limit of [size(60), 1e9]) expect(await solve(fit(limit), RANGE, e.evaluate, e.memo)).toMatchObject({ quality: 60, met: true })
   })
 
   test('when even the lowest quality is too large, the smallest attempt comes back as not met', async () => {
@@ -137,20 +137,30 @@ describe('solveSampled', () => {
             expect(found.score).toBe(real(found.quality))
             expect(found.met).toBe(found.score >= score)
             expect(found.met).toBe(lowest(real, score) !== null)
-            // Less than a point above the score, or the quality below was measured and falls short.
-            const lower = f.memo.get(found.quality - 1)
-            if (found.met && !(lower && lower.score < score)) expect(found.score).toBeLessThan(score + 1)
+            // On a curve without wobbles the smallest file is known: at most two steps of quality away.
+            if (found.met && by === 0) expect(found.bytes / size(lowest(real, score)!) / RATIO / 1.2).toBeLessThan(1.1)
           }
-          expect(f.calls.length).toBeLessThanOrEqual(8)
+          expect(f.calls.length).toBeLessThanOrEqual(12)
         }
       }
     }
   })
 
-  test('a sample that tells the truth takes one full encode per look', async () => {
+  test('smooth pictures: half a point of score can be a third of the file, and is not left on the table', async () => {
+    // Measured on a wallpaper: the sample falls off a cliff at 90 where the whole image only slopes.
+    const whole: Fn = (q) => 70 + (q - 40) * 0.21
+    const s = encoder((q) => (q < 90 ? 55 + (q - 40) * 0.3 : 82 + (q - 90) * 0.4))
+    const f = encoder(whole, (q) => Math.round(35_000 * Math.exp((q - 40) * 0.012 + Math.max(0, q - 80) * 0.1)))
+    const found = await solveSampled(look('stare'), RANGE, s, f, RATIO)
+    expect(found.met).toBe(true)
+    expect(found.quality).toBeLessThanOrEqual(lowest(whole, 80)! + 1)
+    expect(f.calls.length).toBeLessThanOrEqual(6)
+  })
+
+  test('a sample that tells the truth takes at most two full encodes per look', async () => {
     const f = full(CURVES.concave)
     for (const id of ['stare', 'flicker', 'glance'] as const) await solveSampled(look(id), RANGE, encoder(CURVES.concave), f, RATIO)
-    expect(f.calls).toHaveLength(3)
+    expect(f.calls.length).toBeLessThanOrEqual(6)
   })
 
   test('a met result far above the look, left from another look, is not settled for', async () => {
@@ -176,14 +186,14 @@ describe('solveSampled', () => {
     expect(f.calls).toContain(100)
   })
 
-  test('a byte limit holds for the full file and is used to within 5%', async () => {
-    for (const limit of [300_000, 1_000_000, 3_000_000]) {
+  test('a byte limit too small for the look holds for the full file and is nearly used up', async () => {
+    for (const limit of [150_000, 300_000, 600_000]) {
       const f = full(CURVES.concave)
       const found = await solveSampled(fit(limit), RANGE, encoder(CURVES.concave), f, RATIO)
       expect(found.met).toBe(true)
       expect(found.bytes).toBeLessThanOrEqual(limit)
-      expect(found.bytes).toBeGreaterThan(limit * 0.94)
-      expect(f.calls.length).toBeLessThanOrEqual(3)
+      expect(found.bytes).toBeGreaterThan(limit * 0.9)
+      expect(f.calls.length).toBeLessThanOrEqual(6)
     }
   })
 

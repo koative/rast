@@ -1,3 +1,61 @@
+/* Files are being made: a line that fills along the top of the bar, and breathes so that it never looks stuck. */
+.working {
+  position: absolute;
+  inset: -4px 0 auto;
+  width: 100%;
+  height: 4px;
+  border: 0;
+  background: var(--line);
+  appearance: none;
+  animation: working 0.9s ease-in-out infinite alternate;
+}
+
+.working::-webkit-progress-bar {
+  background: var(--line);
+}
+
+.working::-webkit-progress-value {
+  background: var(--quiet);
+  transition: width 0.4s var(--ease-out);
+}
+
+.working::-moz-progress-bar {
+  background: var(--quiet);
+}
+
+@keyframes working {
+  to {
+    opacity: 0.5;
+  }
+}
+
+/* What the last download came to, right above the button that made it. */
+.finished {
+  justify-content: flex-end;
+}
+
+.finished p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 18px;
+}
+
+.finished svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.bar p.free {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--edge) 0 18px;
+  color: var(--quiet);
+  font-size: var(--text-sm);
+}
+
 /* Looks down, formats across: what everything would weigh, and one click to have it. */
 .totals-scroll {
   min-width: 0;
@@ -95,10 +153,21 @@
   }
 }
 
-.totals .limit .cap {
-  min-height: 34px;
+.totals thead button.cap {
+  min-height: 40px;
   padding: 0 14px 0 var(--edge);
+  color: var(--quiet);
   font-size: var(--text-sm);
+}
+
+.totals thead [aria-expanded='true'] .caret,
+.tools > [aria-expanded='true'] .caret {
+  transform: rotate(180deg);
+}
+
+.totals th .limit .cap {
+  min-height: 38px;
+  padding: 0;
 }
 
 .bar > .ends {
@@ -116,6 +185,10 @@
 
   .bar > .ends > .tools > :not(.go-more, .menu) {
     flex: 1 1 auto;
+  }
+
+  .bar > .ends > .free {
+    align-self: stretch;
   }
 }
 

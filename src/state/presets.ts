@@ -65,7 +65,7 @@ export const PRESETS: readonly Preset[] = [
     look: 'stare',
     enabled: ['jpeg', 'png-lossy'],
     maxEdge: 1600,
-    maxBytes: 500 * 1024,
+    maxBytes: 500_000,
     widths: [],
   },
   {

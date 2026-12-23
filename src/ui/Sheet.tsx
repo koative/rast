@@ -2,7 +2,7 @@ import { memo, type CSSProperties } from 'react'
 import { Check, Trash2, X } from 'lucide-react'
 import { formatBytes } from '../engine/format-bytes'
 import { currentPick, pickBytes } from '../state/pick'
-import { removeImage, selectImage, setView, tick, useSession } from '../state/session'
+import { removeImage, removeImages, selectImage, setView, tick, useSession } from '../state/session'
 import { useSettings } from '../state/settings'
 import type { ImageEntry } from '../state/types'
 import { FolderBar } from './Bar'
@@ -39,10 +39,10 @@ export function Sheet() {
   const ids = some ? ticked : order
   const { measured, readable, before, after } = useProgress(ids)
   const groups = byFolder(order, images)
-  const what = some ? `${ticked.length} of ${order.length} chosen` : `${readable} images`
+  const what = some ? `${ticked.length} of ${order.length} selected` : `${readable} images`
   return (
     <main className="sheet" aria-label="All images" data-some={some}>
-      <Say live lines={[measured < readable ? `${some ? `${what}, ` : ''}${measured} of ${readable} measured.` : `${what}, ${formatBytes(before)}. Now ${formatBytes(after)}.`]} />
+      <Say live lines={[measured < readable ? `${some ? `${what}, ` : ''}${measured} of ${readable} done.` : `${what}, ${formatBytes(before)}. Now ${formatBytes(after)}, ${smaller(before, after)}.`]} />
       {groups.map(({ folder, ids: inside }) => {
         const every = inside.every((id) => ticked.includes(id))
         return (
@@ -53,7 +53,7 @@ export function Sheet() {
                 {folder}/ <small className="num">{inside.length}</small>
               </span>
               <button type="button" className="cap" onClick={() => tick(every ? ticked.filter((id) => !inside.includes(id)) : [...ticked, ...inside])}>
-                {every ? 'None of these' : 'Choose these'}
+                {every ? 'Select none' : `Select all ${inside.length}`}
               </button>
             </h2>
           )}
@@ -69,9 +69,9 @@ export function Sheet() {
         {some && (
           <div className="tools">
             <button type="button" className="cap" title="Esc" onClick={() => tick([])}>
-              Choose none
+              Select none
             </button>
-            <button type="button" className="cap" onClick={() => ticked.forEach(removeImage)}>
+            <button type="button" className="cap" onClick={() => removeImages(ticked)}>
               <Trash2 /> Remove {ticked.length}
             </button>
           </div>
@@ -92,8 +92,8 @@ const Tile = memo(function Tile({ image, ticked }: { image: ImageEntry; ticked: 
       <button
         type="button"
         className="tile"
-        title={image.error ?? image.relativePath}
-        aria-label={`Open ${image.name}, ${formatBytes(image.bytes)}${bytes === null ? '' : `, now ${formatBytes(bytes)}`}`}
+        title={image.relativePath}
+        aria-label={`Open ${image.name}, ${image.error ?? `${formatBytes(image.bytes)}${bytes === null ? '' : `, now ${formatBytes(bytes)}`}`}`}
         onClick={(e) => {
           if (e.shiftKey || e.metaKey || e.ctrlKey) return toggle(image.id, e.shiftKey)
           selectImage(image.id)
@@ -101,9 +101,13 @@ const Tile = memo(function Tile({ image, ticked }: { image: ImageEntry; ticked: 
         }}
       >
         {image.thumbUrl && <img src={image.thumbUrl} alt="" loading="lazy" decoding="async" />}
-        <span className="tile-thread" data-missed={missed} style={{ '--at': height } as CSSProperties}>
-          <b className="num">{image.status === 'error' ? 'Can’t read' : bytes === null ? '…' : formatBytes(bytes)}</b>
-        </span>
+        {image.status === 'error' ? (
+          <span className="tile-error">{image.error}</span>
+        ) : (
+          <span className="tile-thread" data-missed={missed} style={{ '--at': height } as CSSProperties}>
+            <b className="num">{bytes === null ? '…' : formatBytes(bytes)}</b>
+          </span>
+        )}
         <span className="tile-name">
           <span>{image.name}</span>
           <small className="num">{bytes === null ? formatBytes(image.bytes) : smaller(image.bytes, bytes)}</small>
@@ -114,8 +118,8 @@ const Tile = memo(function Tile({ image, ticked }: { image: ImageEntry; ticked: 
         role="checkbox"
         aria-checked={ticked}
         className="tile-tick"
-        aria-label={`Choose ${image.name}`}
-        title="Choose it. Shift-click takes everything in between."
+        aria-label={`Select ${image.name}`}
+        title="Select it. Shift-click takes everything in between."
         onClick={(e) => toggle(image.id, e.shiftKey)}
       >
         <Check aria-hidden="true" />

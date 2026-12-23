@@ -38,12 +38,27 @@ export function Menu({
       menu.style.setProperty('--right', `${Math.max(0, document.documentElement.clientWidth - box.right)}px`)
     }
     const onToggle = (event: Event) => (event as ToggleEvent).newState === 'open' && place()
-    menu.addEventListener('beforetoggle', onToggle)
-    window.addEventListener('resize', place)
-    return () => {
-      menu.removeEventListener('beforetoggle', onToggle)
-      window.removeEventListener('resize', place)
+    // A press beside the open menu closes it and does nothing else. Menu buttons switch menus themselves.
+    let closing = false
+    const onDown = (event: PointerEvent) => {
+      const target = event.target as Element
+      closing = menu.matches(':popover-open') && !menu.contains(target) && !target.closest('[popovertarget]')
+      if (closing) event.stopPropagation()
     }
+    const onClick = (event: MouseEvent) => {
+      // A key press on a button is a click too, without a press before it.
+      if (!closing || event.detail === 0) return
+      closing = false
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    const listening = new AbortController()
+    const { signal } = listening
+    menu.addEventListener('beforetoggle', onToggle, { signal })
+    window.addEventListener('resize', place, { signal })
+    window.addEventListener('pointerdown', onDown, { capture: true, signal })
+    window.addEventListener('click', onClick, { capture: true, signal })
+    return () => listening.abort()
   }, [anchor, placement])
 
   return (

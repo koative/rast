@@ -1,4 +1,4 @@
-import { canKeep, FORMATS, getFormat, LOOKS, variantKey, type FormatId, type VariantSpec } from '../engine/formats'
+import { canKeep, FORMATS, formatsFor, getFormat, getLook, LIMIT_LOOK, LOOKS, variantKey, type FormatId, type VariantSpec } from '../engine/formats'
 import type { SettingsState } from './settings'
 import { ORIGINAL, type ImageEntry, type Variant } from './types'
 
@@ -17,8 +17,8 @@ export const goalKey = (format: FormatId, settings: Pick<PickSettings, 'look' | 
 
 /**
  * Automatic pick among the enabled formats that keep the image's transparency: the smallest finished result that
- * reaches the current look (lossless PNG always does), or with a byte limit the best-scoring one within it. The
- * original wins when it is no larger, nothing was resized and its type is one to hand out (see canKeep).
+ * reaches the current look (lossless PNG always does). With a byte limit that is LIMIT_LOOK, and where nothing within
+ * the limit reaches it, the original if it fits, else the best-scoring result that does. The original also wins when it is no larger, nothing was resized and its type is one to hand out (see canKeep).
  * null while nothing has reached the goal and results are still coming. Once all are in and none did, the original
  * if it still qualifies, else the closest result.
  */
@@ -34,7 +34,9 @@ export function autoPick(image: ImageEntry, settings: PickSettings): string | nu
   const done = candidates.filter((v) => v.status === 'done')
   const met = done.filter((v) => v.met && (maxBytes === null || v.bytes! <= maxBytes))
   if (met.length > 0) {
-    const [pick] = met.sort(maxBytes === null ? smallest : best)
+    const clean = maxBytes === null ? met : met.filter((v) => v.score! >= getLook(LIMIT_LOOK).score)
+    if (clean.length === 0) return keepable && image.bytes <= maxBytes! ? ORIGINAL : met.sort(best)[0].key
+    const [pick] = clean.sort(smallest)
     return keepable && pick.bytes! >= image.bytes ? ORIGINAL : pick.key
   }
   if (candidates.some((v) => v.status === 'queued' || v.status === 'encoding')) return null
@@ -42,12 +44,28 @@ export function autoPick(image: ImageEntry, settings: PickSettings): string | nu
   return done.sort(maxBytes === null ? best : smallest)[0]?.key ?? null
 }
 
+/** Whether a format is still being worked on for the goal of the settings: until then a smaller file may turn up. */
+export const undecided = (image: ImageEntry, settings: PickSettings) =>
+  image.status !== 'error' && formatsFor(settings.enabled, image).some((format) => ['queued', 'encoding'].includes(image.variants[goalKey(format, settings)]?.status ?? 'queued'))
+
+/** Whether an image has no file of its own in a format: it would lose its transparency, gain nothing, or it failed. */
+export const sitsOut = (image: ImageEntry, format: FormatId, settings: PickSettings) =>
+  (image.hasAlpha && !getFormat(format).supportsAlpha) ||
+  !formatsFor(settings.enabled, image).includes(format) ||
+  image.variants[goalKey(format, settings)]?.status === 'error'
+
+/** Why there is no result at all for the goal of the settings, once every format has tried; null when there is one. */
+export function failure(image: ImageEntry, settings: PickSettings): string | null {
+  const results = settings.enabled.flatMap((format) => image.variants[goalKey(format, settings)] ?? [])
+  return results.length > 0 && results.every((v) => v.status === 'error') ? results[0].error : null
+}
+
 /** The result this image exports: the user's sign-off when it still exists, otherwise the automatic pick. */
 export function currentPick(image: ImageEntry, settings: PickSettings): string | null {
   if (image.pinned === ORIGINAL) return ORIGINAL
   if (image.pinned !== null) {
     const v = image.variants[image.pinned]
-    if (v && settings.enabled.includes(v.spec.format)) return image.pinned
+    if (v && v.status !== 'error' && settings.enabled.includes(v.spec.format)) return image.pinned
   }
   return autoPick(image, settings)
 }

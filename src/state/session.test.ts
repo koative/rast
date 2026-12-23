@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { variantKey, type FormatId, type Goal, type VariantSpec } from '../engine/formats'
 import type { JobOptions, JobSource } from '../engine/pool'
 import type { EncodeResult, ProbeResult } from '../engine/worker/protocol'
+import { usePro } from '../pro/pro'
+import { SHOP } from '../pro/shop'
 import type { SavedImage, SavedProbe, SavedSession, SavedVariant } from './persist'
 import type { ImageEntry, Variant } from './types'
 
@@ -11,6 +13,7 @@ const saved = Promise.withResolvers<SavedSession | null>()
 const savedImages: SavedImage[] = []
 const savedVariants: SavedVariant[] = []
 const deletedKeys: string[] = []
+const deletedImages: string[] = []
 mock.module('./persist', () => ({
   loadSaved: () => saved.promise,
   saveImage: async (image: SavedImage) => {
@@ -20,11 +23,12 @@ mock.module('./persist', () => ({
   saveVariant: async (variant: SavedVariant) => {
     savedVariants.push(variant)
   },
-  deleteImage: async () => {},
+  deleteImage: async (id: string) => {
+    deletedImages.push(id)
+  },
   deleteVariants: async (_id: string, keys: string[] = []) => {
     deletedKeys.push(...keys)
   },
-  clearSaved: async () => {},
 }))
 
 interface Call<T> {
@@ -32,6 +36,7 @@ interface Call<T> {
   key: string
   opts: JobOptions
   finish: (result: T) => void
+  fail: (error: Error) => void
 }
 const probes: Call<ProbeResult>[] = []
 const encodes: Call<EncodeResult>[] = []
@@ -40,7 +45,7 @@ const diffs: Call<{ width: number; height: number; blob: Blob }>[] = []
 function submit<T>(calls: Call<T>[], from: JobSource, key: string, opts: JobOptions): Promise<T> {
   const { promise, resolve, reject } = Promise.withResolvers<T>()
   opts.signal?.addEventListener('abort', () => reject(new DOMException('', 'AbortError')))
-  calls.push({ from, key, opts, finish: resolve })
+  calls.push({ from, key, opts, finish: resolve, fail: reject })
   return promise
 }
 mock.module('../engine/pool', () => ({
@@ -227,6 +232,28 @@ describe('with images', () => {
     expect(imageOf('big')).toMatchObject({ status: 'ready', width: 1000, height: 750, sourceWidth: 4000 })
   })
 
+  test('a file that can’t be read stays so, but one whose worker broke is tried again on the next visit', async () => {
+    show(entry('bad'), entry('unlucky'))
+    setLimits({ maxEdge: 2000 })
+    probes.find((c) => c.from.imageId === 'bad')!.fail(new Error('damaged'))
+    probes.find((c) => c.from.imageId === 'unlucky')!.fail(Object.assign(new Error('gone'), { name: 'WorkerError' }))
+    await settled()
+    expect([imageOf('bad'), imageOf('unlucky')]).toMatchObject([{ status: 'error' }, { status: 'error', error: 'gone' }])
+    const stored = (id: string) => savedImages.findLast((i) => i.id === id)
+    expect([stored('bad'), stored('unlucky')]).toMatchObject([{ status: 'error', error: 'damaged' }, { status: 'probing', error: null }])
+  })
+
+  test('once a photo is read it gets the formats that suit it', async () => {
+    useSettings.setState({ enabled: ['webp', 'png'] })
+    show(entry('tall', { sourceType: 'jpeg', status: 'probing', variants: {}, width: null, height: null, sourceWidth: null, sourceHeight: null }))
+    setLook('glance')
+    expect(Object.keys(imageOf('tall').variants)).toEqual(['webp~flicker', 'webp~stare', 'webp~glance'])
+    setLimits({ maxEdge: 20_000 })
+    probes.findLast((c) => c.from.imageId === 'tall')!.finish(probed(1200, 18_000))
+    await settled()
+    expect(Object.keys(imageOf('tall').variants)).toEqual(['png'])
+  })
+
   test('a result that arrives after its settings changed is ignored', async () => {
     show(entry('a', { variants: {} }))
     setLook('stare')
@@ -245,8 +272,8 @@ describe('with images', () => {
     useSettings.setState({ enabled: ['avif', 'jpeg'], exportContent: 'avif' })
     show(entry('a'))
     applyPreset('email')
-    expect(useSettings.getState()).toMatchObject({ enabled: ['jpeg', 'png-lossy'], maxEdge: 1600, maxBytes: 512_000, widths: [], exportContent: 'picks' })
-    expect(Object.keys(imageOf('a').variants)).toEqual(['jpeg<512000', 'png-lossy<512000'])
+    expect(useSettings.getState()).toMatchObject({ enabled: ['jpeg', 'png-lossy'], maxEdge: 1600, maxBytes: 500_000, widths: [], exportContent: 'picks' })
+    expect(Object.keys(imageOf('a').variants)).toEqual(['jpeg<500000', 'png-lossy<500000'])
   })
 
   test('tuning adds one result per format, reset returns to the current goal', () => {
@@ -279,6 +306,9 @@ describe('with images', () => {
       expect(again).toBe(url)
       expect(await requestDiff('a', 'original')).toBeNull()
       session.removeImage('a')
+      await settled()
+      expect(revoked).not.toContain(url!)
+      useSession.setState({ notice: null })
       await settled()
       expect(revoked).toContain(url!)
     } finally {
@@ -353,6 +383,96 @@ describe('with images', () => {
     useSession.getState().notice!.undo!()
     expect(imageOf('a').pinned).toBe('webp@30')
     expect(encodeOf('a', 'webp@30')).toBeDefined()
+  })
+
+  test('a removal can be undone as long as the notice offers it, and is final after that', async () => {
+    const queued = variant('webp', STARE, { status: 'encoding', blob: null, bytes: null })
+    show(entry('a'), entry('b', { variants: { 'jpeg~stare': variant('jpeg', STARE), 'webp~stare': queued } }), entry('c'))
+    useSession.setState({ selectedId: 'b', view: 'grid', notice: null })
+    deletedImages.length = 0
+    session.removeImages(['b', 'c'])
+    expect(useSession.getState()).toMatchObject({ order: ['a'], selectedId: 'a' })
+    expect(deletedImages).toEqual([])
+    const before = encodes.length
+    useSession.getState().notice!.undo!()
+    expect(useSession.getState()).toMatchObject({ order: ['a', 'b', 'c'], selectedId: 'b', view: 'grid' })
+    // Its other result is still there; the one that was cancelled is made again.
+    const again = encodes.slice(before).map((c) => `${c.from.imageId} ${c.key}`)
+    expect(again).toContain('b webp~stare')
+    expect(again).not.toContain('b jpeg~stare')
+
+    session.clearAll()
+    expect(useSession.getState()).toMatchObject({ order: [], view: 'stage' })
+    const { undo } = useSession.getState().notice!
+    useSession.setState({ notice: null })
+    expect(deletedImages).toEqual(['a', 'b', 'c'])
+    undo!()
+    expect(useSession.getState().order).toEqual([])
+  })
+
+  describe('downloads', () => {
+    const page = Reflect.get(globalThis, 'document')
+    const saved: string[] = []
+    beforeEach(() => {
+      saved.length = 0
+      const link = () => ({ download: '', click() { saved.push(this.download) }, remove() {} })
+      Object.assign(globalThis, { document: { createElement: link, body: { append() {} } } })
+      useSettings.setState({ enabled: ['jpeg', 'webp'], widths: [], exportContent: 'picks', exportDestination: 'zip' })
+      useSession.setState({ finished: null, notice: null })
+      usePro.setState({ licence: null })
+    })
+    afterAll(() => {
+      Object.assign(globalThis, { document: page })
+      Object.assign(SHOP, { buyUrl: '' })
+      usePro.setState({ step: null, wanted: null })
+    })
+    const working = (id: string) =>
+      entry(id, { variants: { 'jpeg~stare': variant('jpeg', STARE, { blob: new Blob(['1234']) }), 'webp~stare': variant('webp', STARE, { status: 'encoding', blob: null, bytes: null }) } })
+    const finish = (id: string, blob: Blob) =>
+      useSession.setState((s) => ({ images: { ...s.images, [id]: { ...s.images[id], variants: { ...s.images[id].variants, 'webp~stare': variant('webp', STARE, { blob, bytes: 2 }) } } } }))
+
+    test('wait for every image, also for one whose smallest format is still open', async () => {
+      show(entry('a'), working('b'))
+      const all = session.runExport()
+      await settled()
+      expect(useSession.getState().exporting).toEqual({ done: 1, total: 2 })
+      expect(saved).toEqual([])
+      finish('b', new Blob(['12']))
+      await all
+      expect(saved).toEqual(['stareproof-compressed.zip'])
+      expect(useSession.getState()).toMatchObject({ exporting: null, finished: { images: 2, files: 2, before: 200_000, after: 6, folder: null } })
+    })
+
+    test('can be cancelled while they wait, and started again', async () => {
+      show(working('a'))
+      const first = session.runExport()
+      await settled()
+      session.cancelExport()
+      const second = session.runExport()
+      await first
+      expect(useSession.getState().exporting).toEqual({ done: 0, total: 1 })
+      finish('a', new Blob(['12']))
+      await second
+      expect(saved).toHaveLength(1)
+    })
+
+    test('name the images that are missing, and keep saying so', async () => {
+      show(entry('a'), entry('b', { variants: { 'jpeg~stare': variant('jpeg', STARE, { status: 'error', blob: null }) }, sourceType: 'heic' }))
+      useSettings.setState({ enabled: ['jpeg'] })
+      await session.runExport()
+      expect(useSession.getState().notice).toMatchObject({ text: 'Not included, no result: b.png', stay: true })
+    })
+
+    test('of more images than are free ask for Pro, and nothing is downloaded', async () => {
+      SHOP.buyUrl = 'https://buy.example'
+      show(...Array.from({ length: SHOP.free + 1 }, (_, i) => entry(`n${i}`)))
+      await session.runExport()
+      expect(saved).toEqual([])
+      expect(usePro.getState()).toMatchObject({ step: 'offer' })
+      expect(usePro.getState().wanted).toHaveLength(SHOP.free + 1)
+      await session.runExport(usePro.getState().wanted!.slice(0, SHOP.free))
+      expect(saved).toHaveLength(1)
+    })
   })
 
   test('ticks follow the order of the images and go with them', () => {

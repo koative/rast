@@ -8,11 +8,11 @@ web
 
 ## Stack
 
-Vite + React + TypeScript, Bun as package manager, script runner and test runner. Image codecs are WebAssembly (jSquash: MozJPEG, libwebp, libavif, OxiPNG, libjxl; libimagequant; libheif for HEIC input) running in a Web Worker pool. The perceptual metric (SSIMULACRA2) is our own small Rust crate in `crates/look`, compiled to SIMD WebAssembly and committed, so building the app needs no Rust. Deployed as a static site on GitHub Pages; the address is `homepage` in package.json, and canonical URLs, the sitemap and the social card follow it. License: GPL-3.0-or-later, because the bundled libimagequant (lossy PNG) is GPL; the build ships every third-party license in licenses.txt and links to its source.
+Vite + React + TypeScript, Bun as package manager, script runner and test runner. Image codecs are WebAssembly (jSquash: MozJPEG, libwebp, libavif, OxiPNG, libjxl; libimagequant; libheif for HEIC input) running in a Web Worker pool. The perceptual metric (SSIMULACRA2) is our own small Rust crate in `crates/look`, compiled to SIMD WebAssembly and committed, so building the app needs no Rust. Deployed as a static site on GitHub Pages; the only server code is the licence server in `server/` (a Cloudflare Worker without a database). The address is `homepage` in package.json, and canonical URLs, the sitemap and the social card follow it. License: GPL-3.0-or-later, because the bundled libimagequant (lossy PNG) is GPL; the build ships every third-party license in licenses.txt and links to its source.
 
 ## Users
 
-Primarily developers and site owners who ship images on web pages and care about every byte. Designers, photographers and shop owners are a secondary audience: they want a smaller file fast and judge by eye. Sessions range from inspecting a handful of images closely to running a folder of hundreds.
+Those who pay: agencies, freelancers, shop and content teams who deliver folders of images and answer for how they look. Those who bring them: developers and site owners who care about every byte. Photographers come later, they mostly need JPEG. Sessions range from inspecting a handful of images closely to running a folder of hundreds.
 
 ## Product Purpose
 
@@ -24,7 +24,13 @@ Other compressors ask for a quality number (Squoosh, one image) or choose one fo
 
 ## Business Model
 
-Open core. The web app, engine, CLI and GitHub Action are free under the GPL and stay that way; they earn the trust and the traffic. A paid tier may come later around things that need a server or a team (hosted API, shared presets, history). Nothing of that is built, promised or hinted at in the product.
+- **Free:** everything for one image, and downloads of up to 20 images at a time, as many as you like. No account. The CLI and the GitHub Action have no limit.
+- **Pro, $39 once per person:** no limit on images per download. All updates of the current app. 30 days to return it, no reason needed. No subscription.
+- The offer comes at the moment of the download, after every saving has been measured and shown, with the free download beside it. A folder over the free size says so early.
+- Nothing is sold, and nothing is limited, until `shop.json` has a link to buy with. The build refuses a link without the seller's address, email, licence server and key.
+- Seller: Koative LLC. Payment and tax: Stripe Managed Payments (Link is the merchant). The licence is a signed text checked on the device; `server/README.md` has the setup.
+- The source stays free under GPL-3.0-or-later. Anyone may build a copy without the limit, and that is accepted: a licence pays for the official app and the work on it. Never write a term that restricts what the GPL allows.
+- Not built and not promised: hosted API, team accounts, ads.
 
 ## Operating Context
 
@@ -34,13 +40,13 @@ Open core. The web app, engine, CLI and GitHub Action are free under the GPL and
 
 ## Capabilities and Constraints
 
-- Input: JPEG, PNG, WebP, AVIF, GIF (first frame), BMP, HEIC/HEIF, JPEG XL.
-- Output: AVIF, WebP, JPEG (MozJPEG), PNG (lossless, OxiPNG), PNG-8 (256 colours, libimagequant); JPEG XL off by default.
+- Input: JPEG, PNG, WebP, AVIF, GIF, BMP, HEIC/HEIF, JPEG XL. Animations are refused with a reason, never flattened.
+- Output: AVIF, WebP, JPEG (MozJPEG), PNG (lossless, OxiPNG), PNG-8 (256 colours, libimagequant); JPEG XL off by default. A JPEG or HEIC source is not tried as PNG unless PNG is all that is asked for.
 - Looks are SSIMULACRA2 targets: 90, 80, 70. Their descriptions follow the metric's own published scale and must not promise more than it does ("an average observer").
-- Resize by longest side; a byte limit instead of a look; responsive widths and file names at export; presets that set these together.
-- With several images: a table of what every look and format would weigh in total, applied to all or to the ticked ones, with undo. Removing images has no undo.
-- Not built, though people ask similar tools for it: cropping, exact width × height, a size budget for a whole folder.
-- Metadata (EXIF, GPS) is not carried over into outputs.
+- Resize by longest side; a byte limit, which is a ceiling and never makes a file larger than Stareproof needs; sizes count in thousands (200 KB is 200,000 bytes); responsive widths and file names at export; presets that set these together.
+- With several images: a table of what every look and format would weigh in total, applied to all or to the ticked ones, with undo. Removing images can be undone while the notice shows. Downloads wait until every image has its result.
+- Not built, though people ask similar tools for it: cropping, exact width × height, a size budget for a whole folder, keeping the colour profile, a plugin for Lightroom, saved presets of one's own.
+- Of the metadata only creator, copyright and licence fields are carried into outputs; location, camera data and thumbnails never are. A kept original is the untouched file.
 - UI language: English.
 
 ## Brand Commitments
@@ -56,12 +62,12 @@ Open core. The web app, engine, CLI and GitHub Action are free under the GPL and
 
 - The start page's thread runs over real files: the sample photo and what this engine made of it at seven qualities. Its figures are checked by a test.
 - No users, testimonials or usage statistics exist; none may be invented.
-- Search demand looked up in December 2026 (US, monthly): image compressor 49,500 (difficulty 86), png to avif 1,000 (17), webp to avif 880 (22), compress webp 880 (27), compress image without losing quality 480 (26), bulk image compressor 480 (25). The search pages in `pages/` go after the winnable ones.
+- Search demand looked up in December 2026 (US, monthly): image compressor 49,500 (difficulty 86), png to avif 1,000 (17), webp to avif 880 (22), compress webp 880 (27), compress image without losing quality 480 (26), bulk image compressor 480 (25), png to webp 14,800 (43), compress png 12,100 (53). The search pages in `pages/` go after the winnable ones.
 
 ## Product Principles
 
 1. Ask one question: how closely will people look? Everything else has a good default.
 2. Never show a size without its look: every figure belongs to a measured, finished file.
 3. Say when it didn't work: a result that misses its look is marked, and the original wins when nothing beats it.
-4. Private by construction: images never leave the device, nothing needs an account or a server. The only outside request is a cookieless Simple Analytics page view.
+4. Private by construction: images never leave the device, nothing needs an account. Outside requests: a cookieless Simple Analytics page view, and the licence server for those who buy, which gets a purchase number and never an image.
 5. One image or a thousand: the same flow handles both.

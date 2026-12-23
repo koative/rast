@@ -1,8 +1,10 @@
 import { useRef, type ReactNode } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, FolderOpen, ImagePlus, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, FolderOpen, ImagePlus, Plus, Trash2 } from 'lucide-react'
 import { NAME } from '../brand'
 import { clearAll, moveSelection, setView, tick, useSession } from '../state/session'
 import { useViewer } from '../state/viewer'
+import { offerPro, usePro } from '../pro/pro'
+import { selling } from '../pro/shop'
 import { dimensions } from './format'
 import { LogoMark } from './Logo'
 import { Menu } from './Menu'
@@ -14,7 +16,8 @@ import './TopBar.css'
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 const MOD = IS_MAC ? '⌘' : 'Ctrl+'
 
-export function TopBar() {
+/** `start`: the start page is on screen, with or without images behind it. */
+export function TopBar({ start, onStart }: { start: boolean; onStart: (start: boolean) => void }) {
   const count = useSession((s) => s.order.length)
   const view = useSession((s) => s.view)
   const image = useSession((s) => (s.selectedId ? s.images[s.selectedId] : null))
@@ -22,16 +25,30 @@ export function TopBar() {
   const slices = useSlices()
   return (
     <header className="topbar">
-      <span className="brand cap">
+      <button
+        type="button"
+        className="brand cap"
+        title="Start page. Your images stay open."
+        aria-label={`${NAME}, start page`}
+        onClick={() => {
+          onStart(true)
+          window.scrollTo(0, 0)
+        }}
+      >
         <LogoMark />
         <span>{NAME}</span>
-      </span>
-      {count === 0 ? (
+      </button>
+      {start ? (
         <nav className="nav">
-          <a className="cap" href="#how">
+          <a className={count > 0 ? 'cap long' : 'cap'} href="#how">
             How it works
           </a>
-          <OutputButton />
+          <PriceLink />
+          {count > 0 && (
+            <button type="button" className="go" onClick={() => onStart(false)}>
+              Back to {count} {count === 1 ? 'image' : 'images'}
+            </button>
+          )}
         </nav>
       ) : (
         <div className="nav">
@@ -79,13 +96,28 @@ export function TopBar() {
   )
 }
 
+/** The price for visitors, the licence for those who have paid. */
+function PriceLink() {
+  const licensed = usePro((s) => s.licence !== null)
+  if (!selling()) return null
+  return licensed ? (
+    <button type="button" className="cap" onClick={() => offerPro()}>
+      Pro
+    </button>
+  ) : (
+    <a className="cap" href={`${import.meta.env.BASE_URL}pricing/`}>
+      Pricing
+    </a>
+  )
+}
+
 function OutputButton() {
   const anchor = useRef<HTMLButtonElement>(null)
   return (
     <>
-      <button ref={anchor} type="button" className="cap" popoverTarget="output-menu" aria-label="Output">
-        <SlidersHorizontal className="short" />
-        <span className="long">Output</span>
+      <button ref={anchor} type="button" className="cap" popoverTarget="output-menu" aria-label="Format and size">
+        <span className="long">Format and size</span>
+        <span className="short">Format</span>
       </button>
       <OutputMenu anchor={anchor} />
     </>

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, Code, CopyCheck, Eye, Flame, Keyboard, Trash2, ZoomIn } from 'lucide-react'
-import { getFormat, getLook, LOOKS, type FormatId } from '../engine/formats'
+import { ChevronDown, Code, CopyCheck, Keyboard, Trash2, X, ZoomIn } from 'lucide-react'
+import { formatsFor, getFormat, getLook, LOOKS, type FormatId } from '../engine/formats'
 import { formatBytes } from '../engine/format-bytes'
 import { filesOf, type Ladder } from '../state/ladder'
-import { currentPick, goalKey } from '../state/pick'
+import { currentPick, formatVariant, goalKey, pickBytes } from '../state/pick'
 import {
   applyToAll,
+  downloadPick,
   downloadVariant,
+  fileCount,
   notify,
   openLadder,
   pictureSnippet,
@@ -23,7 +25,7 @@ import {
 import { useSettings, type SettingsState } from '../state/settings'
 import { ORIGINAL, type ImageEntry, type Variant } from '../state/types'
 import { useViewer } from '../state/viewer'
-import { FolderBar, LimitNote } from './Bar'
+import { DownloadButton, Finished, FolderBar, LimitNote, Working } from './Bar'
 import { formatName } from './format'
 import { Menu } from './Menu'
 import { touchOnly } from './pickers'
@@ -35,7 +37,7 @@ import type { ThreadPhoto } from './pull'
 import { ThreadView } from './ThreadView'
 import { useProgress } from './useProgress'
 import { useSlices } from './useSlices'
-import { shownScore, smaller, stageWords } from './words'
+import { SAME, shownScore, smaller, stageWords } from './words'
 import './Stage.css'
 
 /** Which format the thread of an image runs through: the picked one, else the one with the smallest answer so far. */
@@ -43,8 +45,9 @@ function formatInPlay(image: ImageEntry, settings: SettingsState, last?: FormatI
   const picked = image.variants[currentPick(image, settings) ?? '']
   if (picked) return picked.spec.format
   if (last && settings.enabled.includes(last)) return last
-  const answers = settings.enabled.flatMap((format) => image.variants[goalKey(format, settings)] ?? []).filter((v) => v.status === 'done' && v.met)
-  return answers.sort((a, b) => a.bytes! - b.bytes!)[0]?.spec.format ?? settings.enabled[0]
+  const formats = formatsFor(settings.enabled, image)
+  const answers = formats.flatMap((format) => image.variants[goalKey(format, settings)] ?? []).filter((v) => v.status === 'done' && v.met)
+  return answers.sort((a, b) => a.bytes! - b.bytes!)[0]?.spec.format ?? formats[0]
 }
 
 const waiting = (v: Variant | undefined) => v !== undefined && (v.status === 'queued' || v.status === 'encoding')
@@ -85,6 +88,8 @@ export function Stage() {
   const settings = useSettings()
   const showOriginal = useViewer((s) => s.showOriginal)
   const [moment, setMoment] = useState(STILL)
+  /** Every ready file, and the figures behind them: on request. */
+  const [files, setFiles] = useState(false)
   const slices = useSlices()
   const folder = view === 'grid'
   const image = selectedId ? images[selectedId] : undefined
@@ -111,19 +116,21 @@ export function Stage() {
 
   const shown = order.length <= slices ? order.map((id) => images[id]) : [image]
   const photos = shown.map((i) => (i.id === image.id ? photoOf(i, format, settings, ladder, heat) : photoOf(i, formatInPlay(i, settings), settings, null, null)))
-  const files = filesOf(image, format, ladder)
-  const passing = files.find((v) => v.key === moment.at[image.id]) ?? null
+  const sizes = filesOf(image, format, ladder)
+  const passing = sizes.find((v) => v.key === moment.at[image.id]) ?? null
   // While the thread swings or falls back by itself only the riding size follows it.
-  const file = moment.pulling ? passing : (files.find((v) => v.key === photos.find((p) => p.id === image.id)!.rest) ?? null)
+  const file = moment.pulling ? passing : (sizes.find((v) => v.key === photos.find((p) => p.id === image.id)!.rest) ?? null)
   const goal = image.variants[goalKey(format, settings)] ?? null
+  const formats = formatsFor(settings.enabled, image)
+  const left = formats.filter((f) => waiting(image.variants[goalKey(f, settings)]))
   const look = settings.maxBytes === null ? LOOKS.findIndex((l) => l.id === settings.look) : -1
 
   const slider = folder
     ? { label: 'How closely people will look, pull down for smaller files', now: Math.max(0, look), max: 2, text: look < 0 ? 'A size limit is set' : LOOKS[look].label }
     : {
         label: `File size of ${image.name}, pull down for smaller`,
-        now: file ? files.indexOf(file) + 1 : 0,
-        max: files.length,
+        now: file ? sizes.indexOf(file) + 1 : 0,
+        max: sizes.length,
         text: file ? `${formatBytes(file.bytes!)}, ${smaller(image.bytes, file.bytes!)}, scores ${shownScore(file.score!)} of 100` : `${formatBytes(image.bytes)}, the original`,
       }
 
@@ -132,7 +139,6 @@ export function Stage() {
       <ThreadView
         scene={{ mode: folder ? 'folder' : 'stage', photos, active: image.id, look, showOriginal }}
         slider={slider}
-        canRest={!folder && !moment.pulling && goal?.status === 'done'}
         onRest={(id, key) => restOn(id, key ?? ORIGINAL)}
         onLook={(index) => setLook(LOOKS[index].id)}
         onOpen={(id) => {
@@ -146,16 +152,20 @@ export function Stage() {
         ) : (
           <>
             {settings.maxBytes === null ? <LookMarks image={image} format={format} /> : null}
-            <Readout image={image} file={passing} goal={goal} />
+            <Readout image={image} file={passing} goal={goal} figures={files || moment.past} />
             <p className="under cap num" data-ride="below" aria-hidden="true">
               Original, {formatBytes(image.bytes)}
             </p>
             <div className="words">
-              <Say live lines={[stageWords({ image, file, goal, look: settings.look, maxBytes: settings.maxBytes, moment, showOriginal, more })]} />
+              <Say live lines={[stageWords({ image, file, goal, look: settings.look, maxBytes: settings.maxBytes, moment, showOriginal, more, left, diff: heat !== null })]} />
+              {heat && !moment.pulling && <Legend />}
               <div className="bar">
+                <Working done={formats.length - left.length} of={formats.length} />
+                <Finished key={image.id} since />
                 {settings.maxBytes !== null && <LimitNote maxBytes={settings.maxBytes} />}
-                <Tray image={image} />
-                <Tools image={image} file={file} moment={moment} />
+                {files && <Tray image={image} />}
+                <Compare image={image} kept={image.variants[file?.key ?? ''] ?? null} zoom={moment.zoom} />
+                <Save image={image} files={files} onFiles={() => setFiles(!files)} />
               </div>
             </div>
           </>
@@ -200,6 +210,7 @@ function FolderWords({ photos, moment }: { photos: ImageEntry[]; moment: Moment 
   const settings = useSettings()
   const { measured, readable, before, after } = useProgress()
   const count = photos.length
+  const unread = photos.filter((image) => image.status === 'error')
   const all = count === 2 ? 'Both' : `All ${count}`
   const says = moment.pulling
     ? moment.caught === count
@@ -208,8 +219,8 @@ function FolderWords({ photos, moment }: { photos: ImageEntry[]; moment: Moment 
         : `${all} caught. Pull harder for the next look down.`
       : `${moment.caught} of ${count} caught.`
     : measured < readable
-      ? `${measured} of ${readable} measured.`
-      : `${readable} images, ${formatBytes(before)}. Now ${formatBytes(after)}.`
+      ? `${measured} of ${readable} done.`
+      : `${readable} images, ${formatBytes(before)}. Now ${formatBytes(after)}, ${smaller(before, after)}.`
   return (
     <>
       {photos.map((image) => {
@@ -234,7 +245,10 @@ function FolderWords({ photos, moment }: { photos: ImageEntry[]; moment: Moment 
       })}
       <div className="words">
         <Say live lines={[says]} />
-        <Say className="more" lines={[`Pull to change ${all.toLowerCase()} together. Open one to work on it.`]} />
+        <Say
+          className="more"
+          lines={unread.length > 0 ? unread.map((image) => `${image.name}: ${image.error}`) : [`Pull to change ${all.toLowerCase()} together. Open one to work on it.`]}
+        />
         <FolderBar ids={photos.map((image) => image.id)} />
       </div>
     </>
@@ -263,7 +277,7 @@ function LookMarks({ image, format }: { image: ImageEntry; format: FormatId }) {
               if (image.pinned !== null) resetTune(image.id, format)
             }}
           >
-            {l.label} <small className="num">{v.met ? l.score : `best is ${shownScore(v.score!)}`}</small>
+            {l.label} <small>{v.met ? SAME[l.id] : `out of reach for ${formatName(format)}`}</small>
           </button>
         )
       })}
@@ -271,8 +285,8 @@ function LookMarks({ image, format }: { image: ImageEntry; format: FormatId }) {
   )
 }
 
-/** Rides the thread: what the file there weighs, and its quality for whoever wants to type one. */
-function Readout({ image, file, goal }: { image: ImageEntry; file: Variant | null; goal: Variant | null }) {
+/** Rides the thread: what the file there weighs. With `figures` also its score, and its quality for whoever wants to type one. */
+function Readout({ image, file, goal, figures }: { image: ImageEntry; file: Variant | null; goal: Variant | null; figures: boolean }) {
   const making = Object.values(image.variants).find((v) => v.spec.goal.kind === 'quality' && v.key === image.pinned && waiting(v))
   const range = file && getFormat(file.spec.format).quality
   const needs = file && goal?.spec.goal.kind === 'look' && file.score! < getLook(goal.spec.goal.look).score ? getLook(goal.spec.goal.look).score : null
@@ -283,10 +297,10 @@ function Readout({ image, file, goal }: { image: ImageEntry; file: Variant | nul
         {making
           ? `Making quality ${making.quality}…`
           : file
-            ? `${smaller(image.bytes, file.bytes!)}. ${formatName(file.spec.format)}, scores ${shownScore(file.score!)}${needs ? `, needs ${needs}` : ''}`
+            ? `${smaller(image.bytes, file.bytes!)}. ${formatName(file.spec.format)}${figures ? `, scores ${shownScore(file.score!)}` : ''}${needs ? `, needs ${needs}` : ''}`
             : 'the original file'}
       </span>
-      {file && range && (
+      {figures && file && range && (
         <label>
           Quality{' '}
           <input
@@ -309,15 +323,27 @@ function Readout({ image, file, goal }: { image: ImageEntry; file: Variant | nul
   )
 }
 
-const ZOOM = { closer: 'Closer', whole: 'Whole photo', fill: 'Fill the window' } as const
+/** What the colours over the photo mean, and the way back. */
+function Legend() {
+  return (
+    <p className="legend">
+      <span className="cap">
+        Same <i aria-hidden="true" /> Most different
+      </span>
+      <button type="button" className="cap" aria-label="Hide the differences" title="Hide the differences (X)" onClick={() => useViewer.setState({ diff: false })}>
+        <X />
+      </button>
+    </p>
+  )
+}
 
-function Tools({ image, file, moment }: { image: ImageEntry; file: Variant | null; moment: Moment }) {
-  const anchor = useRef<HTMLDivElement>(null)
+/** Is it as good? Every way to check. `kept`: the finished file on screen. */
+function Compare({ image, kept, zoom }: { image: ImageEntry; kept: Variant | null; zoom: number }) {
+  const more = useRef<HTMLButtonElement>(null)
   const count = useSession((s) => s.order.length)
   const diff = useViewer((s) => s.diff)
-  const settings = useSettings()
-  const kept = image.variants[file?.key ?? ''] ?? null
   const show = (on: boolean) => useViewer.setState({ showOriginal: on })
+  const zoomNext = zoom === 100 ? 'Whole photo' : 'Zoom to 100%'
 
   const copy = async () => {
     try {
@@ -343,11 +369,12 @@ function Tools({ image, file, moment }: { image: ImageEntry; file: Variant | nul
   )
 
   return (
-    <div className="tools pad" ref={anchor}>
+    <div className="tools">
       <button
         type="button"
-        className={count > 1 ? 'cap' : 'cap wide'}
+        className="cap"
         title="Hold, or hold Space"
+        aria-label="Hold for original"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId)
           show(true)
@@ -357,32 +384,72 @@ function Tools({ image, file, moment }: { image: ImageEntry; file: Variant | nul
         onKeyDown={(e) => e.key === ' ' && show(true)}
         onBlur={() => show(false)}
       >
-        Hold for original
+        <span className="long">Hold for original</span>
+        <span className="short">Original</span>
       </button>
-      <button type="button" className="cap long" title="Double-click the photo, or Z" onClick={() => openThread.current?.zoom()}>
-        {ZOOM[moment.zoom]}
+      <button
+        type="button"
+        className="cap"
+        title="Side by side: can you tell which file is the smaller one? (T)"
+        disabled={!kept || kept.spec.goal.kind === 'lossless'}
+        onClick={() => useViewer.setState({ test: true })}
+      >
+        Blind test
       </button>
-      {count > 1 && (
-        <button type="button" className="cap long" title="The same format and quality for every image" disabled={!kept} onClick={() => kept && applyToAll(kept.spec)}>
-          Use for all {count}
+      <button type="button" className="pick" aria-pressed={diff} title="Show where the two differ (X)" disabled={!kept} onClick={() => useViewer.setState({ diff: !diff })}>
+        Differences
+      </button>
+      {image.width !== null && (
+        <button type="button" className="cap num long" title={`${zoomNext} (Z). Pinch or double-click to look closer`} aria-label={`${zoom}%. ${zoomNext}`} onClick={() => openThread.current?.zoom()}>
+          <ZoomIn /> {zoom}%
         </button>
       )}
-      <button type="button" className="cap" popoverTarget="more-menu">
+      <button ref={more} type="button" className="cap" popoverTarget="more-menu">
         More <ChevronDown className="caret" aria-hidden="true" />
       </button>
-      <button type="button" className="go num" title="D" disabled={currentPick(image, settings) === null || (file !== null && kept === null)} onClick={() => downloadVariant(image.id, kept?.key ?? ORIGINAL)}>
-        Download <span>{formatBytes(file?.bytes ?? image.bytes)}</span>
-      </button>
-      <Menu id="more-menu" anchor={anchor} label="More" placement="above">
-        {item(<ZoomIn />, ZOOM[moment.zoom], 'Z', () => openThread.current?.zoom())}
-        {item(<Eye />, 'Blind test', 'T', () => useViewer.setState({ test: true }), !kept || kept.spec.goal.kind === 'lossless')}
-        {item(<Flame />, diff ? 'Hide where it differs' : 'Show where it differs', 'X', () => useViewer.setState({ diff: !diff }), !kept)}
+      <Menu id="more-menu" anchor={more} label="More" placement="above">
+        {item(<ZoomIn />, zoomNext, 'Z', () => openThread.current?.zoom())}
         {item(<Code />, 'Copy HTML', '', () => void copy(), !kept)}
-        {count > 1 && item(<CopyCheck />, `Use for all ${count} images`, '', () => kept && applyToAll(kept.spec), !kept)}
+        {count > 1 && item(<CopyCheck />, `Use this format and quality for all ${count}`, '', () => kept && applyToAll(kept.spec), !kept)}
         <div className="menu-sep" />
         {!touchOnly() && item(<Keyboard />, 'Keyboard shortcuts', '?', () => useViewer.setState({ shortcutsOpen: true }))}
         {item(<Trash2 />, 'Remove this image', '⌫', () => removeImage(image.id))}
       </Menu>
+    </div>
+  )
+}
+
+/** The file to take, by name and weight; next to it a JPG for whoever has to hand one in, and the way to every other file. */
+function Save({ image, files, onFiles }: { image: ImageEntry; files: boolean; onFiles: () => void }) {
+  const settings = useSettings()
+  const pick = currentPick(image, settings)
+  const bytes = pickBytes(image, pick)
+  const set = settings.widths.length > 0
+  const type = pick === null || pick === ORIGINAL ? null : image.variants[pick].spec.format
+  const jpeg = formatVariant(image, 'jpeg', settings)
+  const isJpeg = type === 'jpeg' || (pick === ORIGINAL && image.sourceType === 'jpeg')
+  return (
+    <div className="tools">
+      <button type="button" className="cap" aria-expanded={files} onClick={onFiles}>
+        <span className="long">All files</span>
+        <span className="short">Files</span>
+        <ChevronDown className="caret" aria-hidden="true" />
+      </button>
+      {bytes !== null && !set && !isJpeg && jpeg?.status === 'done' && (
+        <button
+          type="button"
+          className="cap"
+          title={image.hasAlpha ? 'For places that take nothing else. What is see-through becomes white.' : 'For places that take nothing else'}
+          aria-label={`Download a JPG, ${formatBytes(jpeg.bytes!)}`}
+          onClick={() => downloadVariant(image.id, jpeg.key)}
+        >
+          <span className="long">Need a JPG?</span>
+          <span className="short">JPG</span> <small className="num">{formatBytes(jpeg.bytes!)}</small>
+        </button>
+      )}
+      <DownloadButton title="D" disabled={bytes === null} onClick={() => downloadPick(image.id)}>
+        {bytes === null ? 'Download' : set ? `Download set, ${fileCount(image.id)} files` : `Download ${type ? formatName(type) : 'original'}, ${formatBytes(bytes)}`}
+      </DownloadButton>
     </div>
   )
 }

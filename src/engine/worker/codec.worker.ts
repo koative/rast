@@ -1,3 +1,4 @@
+import type { Credits } from '../credits'
 import { getFormat, type FormatId, type Goal, type Resize } from '../formats'
 import { initLook } from '../look'
 import { solve, solveSampled, type Attempt } from '../solve'
@@ -71,18 +72,18 @@ async function probe({ imageData, hasAlpha, native, patch, sourceWidth, sourceHe
 
 let cancelledId = 0
 
-async function measure(judge: Judge, format: FormatId, quality: number, jobId: number) {
+async function measure(judge: Judge, format: FormatId, quality: number, jobId: number, credits: Credits | null = null) {
   if (jobId === cancelledId) throw new DOMException('The operation was aborted.', 'AbortError')
   const start = performance.now()
-  const blob = await encodePixels(judge.image, format, quality, judge.hasAlpha)
+  const blob = await encodePixels(judge.image, format, quality, judge.hasAlpha, credits)
   const ms = performance.now() - start
   const { imageData: output, native } = await decodePixels(blob)
   return { quality, bytes: blob.size, score: judge.score(output, format), blob, ms, output, native }
 }
 
-async function encodeLossless({ imageData, hasAlpha }: Held, format: FormatId): Promise<EncodeResult> {
+async function encodeLossless({ imageData, hasAlpha, credits }: Held, format: FormatId): Promise<EncodeResult> {
   const start = performance.now()
-  const blob = await encodePixels(imageData, format, 100, hasAlpha)
+  const blob = await encodePixels(imageData, format, 100, hasAlpha, credits)
   return {
     blob,
     bytes: blob.size,
@@ -105,7 +106,7 @@ async function encode(image: Held, format: FormatId, goal: Goal, jobId: number):
   if (!known) image.attempts.set(format, (known = { full: new Map(), sample: new Map() }))
 
   const onFull = async (quality: number): Promise<FileAttempt> => {
-    const { output: _output, ...attempt } = await measure(full, format, quality, jobId)
+    const { output: _output, ...attempt } = await measure(full, format, quality, jobId, image.credits)
     return attempt
   }
   const onSample = async (quality: number): Promise<Attempt> => {
@@ -154,6 +155,17 @@ async function handle(req: Exclude<WorkerRequest, { kind: 'cancel' }>): Promise<
   return encode(image, req.spec.format, req.spec.goal, req.id)
 }
 
+/** What went wrong in words that say what to do. Running out of memory has many names, depending on who asked for it. */
+function explain(error: Error): string {
+  const memory = ['RuntimeError', 'RangeError'].includes(error.name) || /memory|allocat|aborted\(|canvas|2D context/i.test(error.message)
+  if (memory) return 'It has too many pixels for the memory of this browser. A longest side of 8000 px or less may work.'
+  // The browsers' own words for a damaged file ("The source image could not be decoded") are all alike.
+  if (['InvalidStateError', 'EncodingError'].includes(error.name)) return 'The file is damaged or incomplete.'
+  // After a deploy the server no longer has the files of the version this tab runs.
+  if (/imported module|module script|wasm.*(404|HTTP|status)|Failed to fetch/i.test(error.message)) return 'This page is older than the app. Reload it: your images come back.'
+  return error.message
+}
+
 scope.onmessage = ({ data: req }) => {
   if (req.kind === 'cancel') {
     cancelledId = req.id
@@ -163,7 +175,7 @@ scope.onmessage = ({ data: req }) => {
     (result) => scope.postMessage({ id: req.id, ok: true, result }),
     (err: unknown) => {
       const error =
-        err instanceof Error ? { name: err.name, message: err.message } : { name: 'Error', message: String(err) }
+        err instanceof Error ? { name: err.name, message: explain(err) } : { name: 'Error', message: String(err) }
       scope.postMessage({ id: req.id, ok: false, error })
     },
   )

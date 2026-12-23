@@ -8,7 +8,7 @@ export interface JobOptions {
   /** Higher runs first; FIFO within a priority. Asked whenever a worker is free, so it may change while queued. */
   priority?: () => number
   /**
-   * Pixels the job works on. Scoring takes about 30 bytes for each, so large images share fewer workers.
+   * Pixels the job works on. Encoding and scoring take up to 120 bytes for each, so large images share fewer workers.
    * null: not known yet. The job then waits until another job's answer has told.
    */
   area?: () => number | null
@@ -53,8 +53,12 @@ interface Slot {
   area: number
 }
 
-/** Pixels all workers may hold together. On phones, tablets and small computers a 12 MP photo is worked on by one worker at a time. */
-const MAX_AREA = typeof navigator !== 'undefined' && (navigator.maxTouchPoints > 0 || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) < 8) ? 16e6 : 48e6
+/** A phone, a tablet or a small computer. Brave makes its memory figure up, and a laptop with a touch screen is a laptop. */
+const isSmall = () =>
+  typeof matchMedia === 'function' &&
+  (matchMedia('(hover: none) and (pointer: coarse)').matches || (!('brave' in navigator) && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) < 8))
+/** Pixels all workers may hold together; each takes up to 120 bytes at its peak. On small devices a 12 MP photo is worked on by one worker at a time. */
+const MAX_AREA = isSmall() ? 16e6 : 48e6
 /** Workers with nothing to do are ended after this, which gives their memory back. */
 const IDLE_MS = 20_000
 
@@ -246,7 +250,9 @@ export class CodecPool {
     worker.onmessage = (event: MessageEvent<WorkerResponse>) => this.#onMessage(slot, event.data)
     worker.onerror = (event) => {
       event.preventDefault()
-      this.#crash(slot, new Error(`Codec worker crashed: ${event.message || 'unknown error'}`))
+      const error = new Error(event.message ? `Its worker stopped: ${event.message}` : 'This page is older than the app. Reload it: your images come back.')
+      error.name = 'WorkerError'
+      this.#crash(slot, error)
     }
     worker.onmessageerror = () => this.#crash(slot, new Error('Codec worker sent an unreadable message'))
     this.#slots.push(slot)

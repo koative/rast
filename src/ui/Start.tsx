@@ -42,7 +42,7 @@ export function Start({ title, lead }: { title?: string; lead?: string }) {
     ? `The last file that passed was ${formatBytes(caught.bytes)}. Below 80, side by side, it can show.`
     : touched && file
       ? `${formatBytes(DEMO.bytes)} became ${size}. Now one of yours. It never leaves this device.`
-      : (lead ?? 'Then do it with your own images. They never leave this device.')
+      : (lead ?? 'Compresses JPG, PNG, WebP, AVIF and HEIC on your device. Nothing is uploaded.')
 
   return (
     <main className="start" data-pulling={moment.pulling} data-past={moment.past}>
@@ -73,7 +73,7 @@ export function Start({ title, lead }: { title?: string; lead?: string }) {
           Original, {formatBytes(DEMO.bytes)}
         </p>
         <div className="words">
-          <Say as="h1" live lines={words ?? (title ? [title] : ['Pull down to shrink this file.', 'It catches before the loss shows.'])} />
+          <Say as="h1" live lines={words ?? (title ? [title] : ['The smallest photo', 'that still looks the same.'])} />
           <Say className="more" lines={[more]} />
           <div className="start-actions">
             <button type="button" className="go" onClick={() => pickFiles(false)}>

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { variantKey, type FormatId, type Goal, type LookId } from '../engine/formats'
-import { autoPick, currentPick, formatVariant, readyFiles, type PickSettings } from './pick'
+import { autoPick, currentPick, failure, formatVariant, readyFiles, type PickSettings } from './pick'
 import { ORIGINAL, type ImageEntry, type Variant } from './types'
 
 const SETTINGS: PickSettings = { enabled: ['avif', 'webp', 'jpeg', 'png-lossy', 'png'], look: 'stare', maxBytes: null }
@@ -127,14 +127,20 @@ describe('autoPick for a look', () => {
 })
 
 describe('autoPick within a byte limit', () => {
-  test('the best score that fits, not the smallest file', () => {
+  test('the smallest that fits and looks the same: the limit is not there to be used up', () => {
     const img = image([
       variant('avif', FIT, 49_000, { score: 88 }),
       variant('webp', FIT, 30_000, { score: 84 }),
       variant('jpeg', FIT, 60_000, { score: 92, met: false }),
       variant('png', LOSSLESS, 90_000, { score: 100 }),
     ])
-    expect(autoPick(img, LIMITED)).toBe('avif<50000')
+    expect(autoPick(img, LIMITED)).toBe('webp<50000')
+  })
+
+  test('loss shows in all that fit: the best of them, or the original when it fits itself', () => {
+    const results = [variant('avif', FIT, 49_000, { score: 74 }), variant('webp', FIT, 48_000, { score: 61 })]
+    expect(autoPick(image(results), LIMITED)).toBe('avif<50000')
+    expect(autoPick(image(results, { bytes: 49_500 }), LIMITED)).toBe(ORIGINAL)
   })
 
   test('lossless PNG wins when it fits', () => {
@@ -145,6 +151,17 @@ describe('autoPick within a byte limit', () => {
   test('nothing fits: the smallest result, never an original over the limit', () => {
     const img = image([variant('avif', FIT, 60_000, { met: false }), variant('webp', FIT, 70_000, { met: false })])
     expect(autoPick(img, LIMITED)).toBe('avif<50000')
+  })
+})
+
+describe('failure', () => {
+  const broken = (format: FormatId) => variant(format, look('stare'), 0, { status: 'error', error: 'no memory' })
+  test('only when every format has tried and none has a result', () => {
+    const all = { ...SETTINGS, enabled: ['avif', 'webp'] as FormatId[] }
+    expect(failure(image([broken('avif'), broken('webp')]), all)).toBe('no memory')
+    expect(failure(image([broken('avif'), variant('webp', look('stare'), 1_000)]), all)).toBeNull()
+    expect(failure(image([broken('avif'), variant('webp', look('stare'), 0, { status: 'encoding' })]), all)).toBeNull()
+    expect(failure(image([]), all)).toBeNull()
   })
 })
 

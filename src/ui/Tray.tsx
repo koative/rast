@@ -1,8 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
-import { getFormat, getLook, type FormatId } from '../engine/formats'
+import { formatsFor, getFormat, getLook, type FormatId } from '../engine/formats'
 import { formatBytes } from '../engine/format-bytes'
-import { autoPick, currentPick, goalKey, readyFiles, sameFile } from '../state/pick'
+import { autoPick, currentPick, goalKey, readyFiles, sameFile, undecided } from '../state/pick'
 import { pin } from '../state/session'
 import { useSettings } from '../state/settings'
 import { ORIGINAL, type ImageEntry, type Variant } from '../state/types'
@@ -20,6 +20,7 @@ export function Tray({ image }: { image: ImageEntry }) {
   const root = useRef<HTMLDivElement>(null)
   const pick = currentPick(image, settings)
   const best = image.variants[autoPick(image, settings) ?? '']
+  const open = undecided(image, settings)
   const picked = image.variants[pick ?? '']
   // On a phone the row is longer than the screen: what the thread or a key chose comes into view.
   useEffect(() => {
@@ -35,7 +36,7 @@ export function Tray({ image }: { image: ImageEntry }) {
     const why = made.kind === 'look' ? `${getLook(made.look).label}${v.met || v.status !== 'done' ? '' : ' is out of reach, this is the closest'}` : made.kind === 'quality' ? 'Your quality' : ''
     const said =
       v.status === 'done'
-        ? [`${formatName(format)} ${quality}`, formatBytes(v.bytes!), smaller(image.bytes, v.bytes!), `scores ${shownScore(v.score!)}`, why, isBest && 'the smallest that does what you asked for'].filter(Boolean).join(', ')
+        ? [`${formatName(format)} ${quality}`, formatBytes(v.bytes!), smaller(image.bytes, v.bytes!), `scores ${shownScore(v.score!)}`, why, isBest && `the smallest ${open ? 'so far ' : ''}that does what you asked for`].filter(Boolean).join(', ')
         : v.status === 'error'
           ? `${formatName(format)} failed: ${v.error}`
           : `${formatName(format)} is being made`
@@ -48,7 +49,7 @@ export function Tray({ image }: { image: ImageEntry }) {
         // The file of the current goal goes by that name, so that it follows when the goal changes.
         choose={() => pin(image.id, goal && sameFile(goal, v) ? goal.key : v.key)}
         crop={v.viewUrl && <Crop url={v.viewUrl} image={image} />}
-        tag={isBest ? 'Best' : null}
+        tag={isBest ? (open ? 'So far' : 'Best') : null}
         caption={made.kind === 'quality' ? `${quality}, yours` : quality || '…'}
         size={v.status === 'done' ? formatBytes(v.bytes!) : v.status === 'error' ? 'failed' : '…'}
       />
@@ -69,7 +70,7 @@ export function Tray({ image }: { image: ImageEntry }) {
           size={formatBytes(image.bytes)}
         />
       </Group>
-      {settings.enabled.map((format: FormatId) => (
+      {formatsFor(settings.enabled, image).map((format: FormatId) => (
         <Group key={format} label={formatName(format)} note={image.hasAlpha && !getFormat(format).supportsAlpha ? 'no transparency' : undefined}>
           {readyFiles(image, format, settings).map(tile)}
         </Group>

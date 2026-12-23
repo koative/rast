@@ -52,7 +52,7 @@ function wholeNumber(name: string, value: string): number {
 
 function byteCount(value: string): number {
   const match = /^(\d+(?:\.\d+)?)\s*(b|kb|mb)?$/i.exec(value)
-  const bytes = match ? Math.floor(Number(match[1]) * { b: 1, kb: 1024, mb: 1024 ** 2 }[(match[2] ?? 'b').toLowerCase()]!) : 0
+  const bytes = match ? Math.floor(Number(match[1]) * { b: 1, kb: 1000, mb: 1_000_000 }[(match[2] ?? 'b').toLowerCase()]!) : 0
   if (bytes < 1) throw new UsageError(`--max-size takes a size such as 200kb, not "${value}"`)
   return bytes
 }
@@ -318,7 +318,8 @@ if (isMainThread) {
     try {
       reply = { ok: true, result: await compress(job) }
     } catch (error) {
-      reply = { ok: false, error: error instanceof Error ? error.message : String(error), unsupported: error instanceof Unsupported }
+      reply = { ok: false, // The decoders also throw things that are not errors.
+        error: error instanceof Error ? error.message : 'the file is damaged, or of a kind this tool can’t read, such as CMYK', unsupported: error instanceof Unsupported }
     }
     parentPort!.postMessage(reply)
   })

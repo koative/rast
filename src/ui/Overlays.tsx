@@ -11,7 +11,7 @@ const NOTICE_MS = 6000
 export function Notice() {
   const notice = useSession((s) => s.notice)
   useEffect(() => {
-    if (!notice) return
+    if (!notice || notice.stay) return
     const timer = window.setTimeout(() => {
       if (useSession.getState().notice?.id === notice.id) useSession.setState({ notice: null })
     }, NOTICE_MS)
@@ -28,8 +28,9 @@ export function Notice() {
               type="button"
               className="cap"
               onClick={() => {
-                useSession.setState({ notice: null })
+                // In this order: what the notice could bring back goes with it.
                 notice.undo!()
+                useSession.setState({ notice: null })
               }}
             >
               Undo
@@ -54,18 +55,18 @@ export function DropHint() {
 }
 
 const SHORTCUTS: Array<[string, string]> = [
-  ['↓ ↑', 'Pull the thread; three times to go past the catch'],
+  ['↓ ↑', 'Smaller or larger; three presses go past where it catches'],
   ['Home / End', 'Original / smallest'],
   ['1 2 3', 'Flickerproof, Stareproof, Glanceproof'],
   ['F', 'Next format'],
   ['Space', 'Hold to see the original'],
-  ['Z', 'Closer / whole photo'],
+  ['Z', '100% / whole photo'],
   ['T', 'Blind test'],
   ['X', 'Show where it differs'],
   ['← →', 'Previous / next image'],
-  ['⌘A', 'In the grid: choose all'],
+  ['⌘A', 'In the grid: select all'],
   ['Esc', 'All images'],
-  ['D', 'Download this file'],
+  ['D', 'Download this image'],
   ['⌫', 'Remove this image'],
   ['⌘O / ⇧⌘O', 'Add images / a folder'],
 ]

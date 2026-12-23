@@ -1,21 +1,17 @@
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const
 
-/** Human size with 1024 base: '812 B', '67.0 KB', '1.12 MB'. */
+/** Human size with three digits, in thousands as file limits and most systems count: '812 B', '67.4 KB', '1.12 MB'. */
 export function formatBytes(n: number): string {
   if (!Number.isFinite(n)) return '—'
-  const sign = n < 0 ? '-' : ''
   let value = Math.abs(n)
-  if (value < 1024) return `${sign}${Math.round(value)} B`
   let unit = 0
-  let text = ''
-  for (;;) {
-    value /= 1024
+  // From 999.5 on it would round up to 1000 of the smaller unit.
+  while (value >= 999.5 && unit < UNITS.length - 1) {
+    value /= 1000
     unit++
-    text = value.toFixed(unit === 1 ? 1 : 2)
-    // Rounding can land exactly on 1024 of the current unit (e.g. 1023.99 KB -> '1024.0'): bump.
-    if (Number(text) < 1024 || unit === UNITS.length - 1) break
   }
-  return `${sign}${text} ${UNITS[unit]}`
+  const text = unit === 0 ? Math.round(value) : Number(value.toPrecision(Math.max(3, Math.ceil(Math.log10(value)))))
+  return `${n < 0 && text !== 0 ? '-' : ''}${text} ${UNITS[unit]}`
 }
 
 /** Fraction saved: 0.93 = 93% smaller; negative when the output is bigger. 0 for an empty original. */

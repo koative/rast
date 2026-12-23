@@ -1,8 +1,10 @@
 // Codec adapters. Every codec is a dynamic import on purpose: the wasm for a format loads only
 // the first time that format is encoded, so unused codecs never download.
-import { getFormat, type FormatId } from '../formats'
+import { addCredits, type Credits } from '../credits'
+import { getFormat, MAX_WEBP, type FormatId } from '../formats'
 import { mark } from '../mark'
 
+/** 8 takes half the time, but the files come out 20 to 36% larger. */
 const AVIF_SPEED = 6
 const JXL_EFFORT = 7
 const OXIPNG_LEVEL = 2
@@ -53,8 +55,8 @@ async function optimisePng(png: ArrayBuffer | ImageData): Promise<ArrayBuffer> {
   return optimise(png, { level: OXIPNG_LEVEL, interlace: false })
 }
 
-/** Encode pixels at one quality (which lossless png ignores). */
-export async function encodePixels(image: ImageData, format: FormatId, quality: number, hasAlpha: boolean): Promise<Blob> {
+/** Encode pixels at one quality (which lossless png ignores). `credits`: whose picture it is, which goes into the file. */
+export async function encodePixels(image: ImageData, format: FormatId, quality: number, hasAlpha: boolean, credits: Credits | null = null): Promise<Blob> {
   let bytes: ArrayBuffer
   switch (format) {
     case 'jpeg': {
@@ -64,6 +66,7 @@ export async function encodePixels(image: ImageData, format: FormatId, quality: 
       break
     }
     case 'webp': {
+      if (Math.max(image.width, image.height) > MAX_WEBP) throw new Error('WebP ends at 16,383 pixels a side.')
       const { default: encode } = await import('@jsquash/webp/encode.js')
       bytes = await encode(image, { quality })
       break
@@ -87,5 +90,6 @@ export async function encodePixels(image: ImageData, format: FormatId, quality: 
       break
     }
   }
-  return new Blob([mark(new Uint8Array(bytes), format, image, hasAlpha) as Uint8Array<ArrayBuffer>], { type: getFormat(format).mime })
+  const marked = mark(new Uint8Array(bytes), format, image, hasAlpha) as Uint8Array<ArrayBuffer>
+  return new Blob([credits ? addCredits(marked, format, credits) : marked], { type: getFormat(format).mime })
 }

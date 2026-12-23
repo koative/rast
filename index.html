@@ -33,7 +33,7 @@
         "description": "Compresses images to the smallest size that still looks the same, in the browser.",
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Any",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "offers": %OFFERS%,
         "publisher": { "@type": "Organization", "@id": "https://koative.com/#org", "name": "koative", "url": "https://koative.com/" }
       }
     </script>
@@ -48,7 +48,7 @@
         <div>
           <p>
             Every encoder has its own scale, and every photo reacts differently. The same number can leave one image spotless and
-            ruin the next, so people pick a safe one and ship files twice as big as they need to be.
+            ruin the next. Pick a number, and some of your files are larger than they need to be while others show the damage.
           </p>
           <p>
             %NAME% turns it around. You say how closely people will look; it tries qualities, compares each finished file with your
@@ -78,8 +78,13 @@
         <h2>Your images stay yours.</h2>
         <div>
           <p>
-            There is no server to send them to. The encoders and the measuring run in your browser, and the page is not allowed to
-            connect anywhere your images could go. After your first image it also works offline.
+            The encoders and the measuring run in your browser. No image is ever sent anywhere, not even its name, and the browser
+            itself holds the page to the few addresses it may talk to. Formats you have used once also work offline.
+          </p>
+          <p>
+            The files it makes keep the creator, copyright and licence fields of your photo and leave out the rest: where it was
+            taken, with which camera, the hidden thumbnail. When your original turns out to be the best file, you get it back
+            untouched, with everything in it.
           </p>
           <p>
             It is free software under the GPL. <a class="link" href="%SOURCE%">Read the source</a>, or
@@ -99,11 +104,10 @@
       </section>
       <footer>
         <nav aria-label="Tools"><!--pages--></nav>
+        <!--shop-->
         <p>Made by <a class="link" href="https://koative.com/">koative</a>. The sample photos are AI-generated.</p>
       </footer>
     </div>
     <script type="module" src="/src/main.tsx"></script>
-    <!-- 100% privacy-first analytics -->
-    <script async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
   </body>
 </html>

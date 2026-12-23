@@ -1,4 +1,4 @@
-import { currentPick, goalKey, pickBytes } from '../state/pick'
+import { currentPick, pickBytes, undecided } from '../state/pick'
 import { useSession } from '../state/session'
 import { useSettings } from '../state/settings'
 
@@ -13,9 +13,8 @@ export function useProgress(ids?: readonly string[]): { measured: number; readab
     if (image.status === 'error') continue
     sum.readable++
     // A pick can still give way to a smaller format, so an image counts once all its formats are in.
-    const waiting = settings.enabled.some((format) => ['queued', 'encoding'].includes(image.variants[goalKey(format, settings)]?.status ?? 'queued'))
     const bytes = pickBytes(image, currentPick(image, settings))
-    if (bytes === null || waiting) continue
+    if (bytes === null || undecided(image, settings)) continue
     sum.measured++
     sum.before += image.bytes
     sum.after += bytes

@@ -108,7 +108,29 @@
 .test {
   position: absolute;
   inset: 0;
-  z-index: 5;
+}
+
+/* Both pictures are seen whole: nothing lies over them. */
+.app:has(.test) .topbar {
+  display: none;
+}
+
+/* The one place with other colours: they are those of the map over the photo. */
+.legend {
+  display: flex;
+}
+
+.legend > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 0 var(--edge);
+}
+
+.legend i {
+  width: 120px;
+  height: 10px;
+  background: linear-gradient(90deg, transparent, rgb(255 200 0), rgb(255 0 0));
 }
 
 @media (max-width: 720px) {

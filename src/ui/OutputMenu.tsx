@@ -1,15 +1,17 @@
 import { useState, type FormEvent, type ReactNode, type RefObject } from 'react'
-import { FORMATS, KEEP_NAME, outputPath, renamed } from '../engine/formats'
-import { PRESETS } from '../state/presets'
+import { ChevronDown } from 'lucide-react'
+import { FORMATS, KEEP_NAME, outputPath, renamed, type FormatId } from '../engine/formats'
+import { PRESETS, type Preset } from '../state/presets'
 import { currentPick } from '../state/pick'
 import { applyEnabledFormats, applyPreset, setLimits, useSession } from '../state/session'
-import { useSettings } from '../state/settings'
-import { formatName } from './format'
+import { useSettings, type SettingsState } from '../state/settings'
+import { formatName, limitText } from './format'
 import { Menu } from './Menu'
 import './OutputMenu.css'
 
-const EDGES = [1280, 1920, 2560]
-const KB = 1024
+const EDGES = [1280, 1600, 1920, 2560]
+/** Of 1000 bytes: a file under this limit is under it however a form counts. */
+const KB = 1000
 const LIMITS = [100 * KB, 200 * KB, 500 * KB]
 const WIDTHS = [480, 640, 960, 1280, 1920, 2560]
 const NAMES = [
@@ -18,40 +20,43 @@ const NAMES = [
   { label: 'Number them', pattern: 'image-{n}' },
 ]
 
-/** Everything about the files that come out: formats, dimensions, a size ceiling, responsive widths. */
+/** One format alone, for whoever knows what they need. */
+const ALONE: readonly FormatId[] = ['jpeg', 'webp', 'avif']
+const ALL = FORMATS.filter((f) => f.defaultEnabled).map((f) => f.id)
+
+const inForce = (p: Preset, now: SettingsState) =>
+  (['look', 'maxEdge', 'maxBytes'] as const).every((key) => p[key] === now[key]) && (['enabled', 'widths'] as const).every((key) => `${[...p[key]].sort()}` === `${[...now[key]].sort()}`)
+
+/** Everything about the files that come out. What most people need comes first, the rest is folded away. */
 export function OutputMenu({ anchor }: { anchor: RefObject<HTMLElement | null> }) {
-  const { enabled, maxEdge, maxBytes, widths, setWidths } = useSettings()
+  const settings = useSettings()
+  const { enabled, maxEdge, maxBytes, widths, setWidths } = settings
   return (
-    <Menu id="output-menu" anchor={anchor} label="Output" role="dialog" className="output">
-      <Section title="Start from">
-        <div className="output-presets">
-          {PRESETS.map((p) => (
-            <button key={p.id} type="button" className="chip output-preset" onClick={() => applyPreset(p.id)}>
-              <span>{p.label}</span>
-              <span className="output-hint">{p.hint}</span>
+    <Menu id="output-menu" anchor={anchor} label="Format and size" role="dialog" className="output">
+      <Section title="Save as">
+        <div className="chips">
+          <button type="button" className="chip" aria-pressed={enabled.length > 1} onClick={() => enabled.length === 1 && applyEnabledFormats(ALL)}>
+            Smallest
+          </button>
+          {ALONE.map((id) => (
+            <button key={id} type="button" className="chip" aria-pressed={enabled.length === 1 && enabled[0] === id} onClick={() => applyEnabledFormats([id])}>
+              {formatName(id)}
             </button>
           ))}
         </div>
+        {enabled.length > 1 && <p className="output-hint">Tries every format that suits an image and keeps the lightest file. A JPG or HEIC is not tried as PNG, which only makes it larger.</p>}
       </Section>
-      <Section title="Formats to compare">
-        <div className="chips">
-          {FORMATS.map((f) => {
-            const on = enabled.includes(f.id)
-            return (
-              <button
-                key={f.id}
-                type="button"
-                className="chip"
-                aria-pressed={on}
-                disabled={on && enabled.length === 1}
-                onClick={() => applyEnabledFormats(on ? enabled.filter((id) => id !== f.id) : [...enabled, f.id])}
-              >
-                {formatName(f.id)}
-              </button>
-            )
-          })}
-        </div>
-        {enabled.includes('jxl') && <p className="output-hint">JPEG XL is slow to make, and many browsers can’t show it yet.</p>}
+      <Section title="File size limit">
+        <Choice
+          options={LIMITS}
+          value={maxBytes}
+          none="None"
+          unit="KB"
+          scale={KB}
+          max={100_000}
+          format={limitText}
+          onChange={(value) => setLimits({ maxBytes: value, maxEdge })}
+        />
       </Section>
       <Section title="Longest side">
         <Choice
@@ -65,43 +70,65 @@ export function OutputMenu({ anchor }: { anchor: RefObject<HTMLElement | null> }
           onChange={(value) => setLimits({ maxEdge: value, maxBytes })}
         />
       </Section>
-      <Section title="File size limit">
-        <Choice
-          options={LIMITS}
-          value={maxBytes}
-          none="None"
-          unit="KB"
-          scale={KB}
-          max={100_000}
-          format={(v) => `${Math.round(v / KB)} KB`}
-          onChange={(value) => setLimits({ maxBytes: value, maxEdge })}
-        />
-        {maxBytes !== null && <p className="output-hint">Each image gets the best look that fits, instead of the smallest file.</p>}
-      </Section>
-      <Section title="Responsive widths">
-        <div className="chips">
-          {[...new Set([...WIDTHS, ...widths])].sort((a, b) => a - b).map((w) => (
-            <button
-              key={w}
-              type="button"
-              className="chip num"
-              aria-pressed={widths.includes(w)}
-              onClick={() => setWidths(widths.includes(w) ? widths.filter((x) => x !== w) : [...widths, w].sort((a, b) => a - b))}
-            >
-              {w}
-            </button>
-          ))}
-        </div>
-        <p className="output-hint">
-          {widths.length > 0
-            ? 'Downloads include every width, plus the HTML that serves the right one.'
-            : 'Pick widths to also export smaller copies for phones and tablets.'}
-        </p>
-      </Section>
-      <Section title="File names">
-        <Names />
-      </Section>
-      <button type="button" className="go output-done short" popoverTarget="output-menu" popoverTargetAction="hide">
+      <details className="output-more">
+        <summary>
+          Presets, web sizes, file names <ChevronDown className="caret" aria-hidden="true" />
+        </summary>
+        <Section title="Presets">
+          <div className="output-presets">
+            {PRESETS.map((p) => (
+              <button key={p.id} type="button" className="chip output-preset" aria-pressed={inForce(p, settings)} onClick={() => applyPreset(p.id)}>
+                <span>{p.label}</span>
+                <span className="output-hint">{p.hint}</span>
+              </button>
+            ))}
+          </div>
+        </Section>
+        <Section title="Web sizes">
+          <div className="chips">
+            {[...new Set([...WIDTHS, ...widths])].sort((a, b) => a - b).map((w) => (
+              <button
+                key={w}
+                type="button"
+                className="chip num"
+                aria-pressed={widths.includes(w)}
+                onClick={() => setWidths(widths.includes(w) ? widths.filter((x) => x !== w) : [...widths, w].sort((a, b) => a - b))}
+              >
+                {w}
+              </button>
+            ))}
+          </div>
+          <p className="output-hint">
+            {widths.length > 0
+              ? 'Downloads hold every width the image is large enough for, one JPG or PNG at full size for old browsers, and the HTML that serves the right one.'
+              : 'Pick widths to also get smaller copies for phones and tablets.'}
+          </p>
+        </Section>
+        <Section title="Formats to compare">
+          <div className="chips">
+            {FORMATS.map((f) => {
+              const on = enabled.includes(f.id)
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  className="chip"
+                  aria-pressed={on}
+                  disabled={on && enabled.length === 1}
+                  onClick={() => applyEnabledFormats(on ? enabled.filter((id) => id !== f.id) : [...enabled, f.id])}
+                >
+                  {formatName(f.id)}
+                </button>
+              )
+            })}
+          </div>
+          {enabled.includes('jxl') && <p className="output-hint">JPEG XL is slow to make, and many browsers can’t show it yet.</p>}
+        </Section>
+        <Section title="File names">
+          <Names />
+        </Section>
+      </details>
+      <button type="button" className="go output-done" popoverTarget="output-menu" popoverTargetAction="hide">
         Done
       </button>
     </Menu>

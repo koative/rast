@@ -21,9 +21,13 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((k) => k.startsWith('rastero-') && k !== SHELL_CACHE && k !== ASSET_CACHE).map((k) => caches.delete(k))),
-      )
+      .then((keys) => {
+        // Tabs opened before this build still ask for the files of the one before it, which the server no longer has.
+        // Names come back in the order they were made.
+        const before = keys.filter((k) => k.startsWith('rastero-shell-') && k !== SHELL_CACHE).at(-1)?.slice('rastero-shell-'.length)
+        const keep = [VERSION, before].flatMap((v) => [`rastero-shell-${v}`, `rastero-assets-${v}`])
+        return Promise.all(keys.filter((k) => k.startsWith('rastero-') && !keep.includes(k)).map((k) => caches.delete(k)))
+      })
       .then(() => self.clients.claim()),
   )
 })
@@ -56,7 +60,8 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith(`${BASE}assets/`) || url.pathname.startsWith(`${BASE}samples/`)) {
     event.respondWith(
       caches.open(ASSET_CACHE).then(async (cache) => {
-        const hit = (await cache.match(request)) ?? (await caches.match(request, { cacheName: SHELL_CACHE }))
+        // Any of our caches: also the one of the build before.
+        const hit = await caches.match(request)
         if (hit) return hit
         const response = await fetch(request)
         if (response.ok) cache.put(request, response.clone())

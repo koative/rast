@@ -46,6 +46,20 @@
   }
 }
 
+/* On a phone on its side the top holds the figures; the corner above the bar is the one place nothing needs. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .notice-region {
+    inset: auto 0 calc(var(--bar) + env(safe-area-inset-bottom)) 0;
+    justify-items: start;
+  }
+
+  .notice {
+    width: auto;
+    max-width: 60vw;
+    animation: none;
+  }
+}
+
 .drop-hint {
   position: fixed;
   inset: 0;

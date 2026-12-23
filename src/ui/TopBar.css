@@ -15,9 +15,7 @@
   pointer-events: auto;
 }
 
-.brand {
-  display: flex;
-  align-items: center;
+.brand.cap {
   gap: 10px;
   height: var(--head);
   padding: 0 20px 0 var(--edge);
@@ -41,6 +39,10 @@
 .seg > button {
   min-height: 0;
   height: 100%;
+}
+
+.nav > .go {
+  font-size: var(--text-md);
 }
 
 .nav > :is(button, a):last-of-type {
@@ -74,7 +76,12 @@
 
 @media (max-width: 720px) {
   .app[data-empty='false'] .brand {
+    flex: none;
     padding-right: 14px;
+  }
+
+  .nav > :is(button, a) {
+    flex: none;
   }
 
   .app[data-empty='false'] .brand > span,
@@ -95,14 +102,13 @@
     padding: 0 8px;
   }
 
-  .name > span {
-    max-width: 100px;
-  }
 }
 
-/* Two letters of a name tell nothing. */
-@media (max-width: 359px) {
-  .seg > button + .name {
+/* Two letters of a name tell nothing, and the start page scrolls to how it works by itself. */
+@media (max-width: 374px) {
+  .seg > button + .name,
+  .nav > a[href='#how'],
+  .topbar:has(.nav > .go) .brand > span {
     display: none;
   }
 }

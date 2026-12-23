@@ -8,12 +8,12 @@ import type { FormatId } from './formats'
  */
 const TEXT = [...NAME].map((c) => c.charCodeAt(0))
 
-const u32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]
+export const u32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]
 const u32le = (n: number) => u32(n).reverse()
 const ascii = (text: string) => [...text].map((c) => c.charCodeAt(0))
 const at = (bytes: Uint8Array, offset: number, text: string) => ascii(text).every((c, i) => bytes[offset + i] === c)
 
-function crc32(bytes: number[]): number {
+export function crc32(bytes: Iterable<number>): number {
   let crc = ~0
   for (const byte of bytes) {
     crc ^= byte
@@ -22,10 +22,11 @@ function crc32(bytes: number[]): number {
   return ~crc >>> 0
 }
 
-function join(...parts: (Uint8Array | number[])[]): Uint8Array<ArrayBuffer> {
-  const out = new Uint8Array(parts.reduce((sum, p) => sum + p.length, 0))
+export function join(...parts: (Uint8Array | number[] | string)[]): Uint8Array<ArrayBuffer> {
+  const chunks = parts.map((part) => (typeof part === 'string' ? new TextEncoder().encode(part) : part))
+  const out = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0))
   let offset = 0
-  for (const part of parts) {
+  for (const part of chunks) {
     out.set(part, offset)
     offset += part.length
   }

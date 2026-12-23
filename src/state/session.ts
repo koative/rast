@@ -2,12 +2,12 @@ import { create } from 'zustand'
 import { NAME } from '../brand'
 import {
   FORMATS,
+  formatsFor,
   getFormat,
   getLook,
   outputPath,
   outputSize,
   plannedSpecs,
-  renamed,
   variantKey,
   type FormatId,
   type Goal,
@@ -19,10 +19,9 @@ import type { SourceType } from '../engine/sniff'
 import { CodecPool, type EncodeResult, type JobSource } from '../engine/pool'
 import { canSaveToDirectory, downloadBlob, downloadZip, pickDirectory, saveToDirectory, type ExportEntry } from '../engine/export'
 import { picturePage } from '../engine/picture'
-import { planExport, snippetFor } from './export-plan'
-import { autoPick, formatVariant, goalKey, tunedVariant } from './pick'
+import { namedSources, planExport, snippetFor } from './export-plan'
+import { autoPick, currentPick, failure, formatVariant, goalKey, sitsOut, tunedVariant, undecided } from './pick'
 import {
-  clearSaved,
   deleteImage,
   deleteVariants,
   loadSaved,
@@ -35,6 +34,7 @@ import {
   type SavedSession,
   type SavedVariant,
 } from './persist'
+import { offerPro, overLimit } from '../pro/pro'
 import { PRESETS, type PresetId } from './presets'
 import { resizeSetting, useSettings, type SettingsState } from './settings'
 import { filesOf, rungQualities, type Ladder } from './ladder'
@@ -47,10 +47,13 @@ interface SessionState {
   view: View
   /** Images ticked in the grid: what is chosen there goes for these alone. */
   ticked: string[]
-  notice: { id: number; text: string; undo?: () => void } | null
+  /** `stay`: until it is dismissed, for what the user has to act on. */
+  notice: { id: number; text: string; undo?: () => void; stay?: boolean } | null
   busy: { encoding: number; queued: number }
-  /** The running export and how many of the files it still had to encode are done; null when idle. */
+  /** The running export, first waiting for its images, then encoding what only it needs; null when idle. */
   exporting: { done: number; total: number } | null
+  /** What the last download came to: images and files, their bytes before and after, and the folder they are in. */
+  finished: { images: number; files: number; before: number; after: number; folder: string | null } | null
   /** Extra files of the photo on screen; null while none is open. */
   ladder: Ladder | null
   /** False until the saved session (if any) has been read back, so the empty state never flashes. */
@@ -66,6 +69,7 @@ export const useSession = create<SessionState>()(() => ({
   notice: null,
   busy: { encoding: 0, queued: 0 },
   exporting: null,
+  finished: null,
   ladder: null,
   restored: false,
 }))
@@ -104,9 +108,12 @@ function revokeVariant(v: Variant) {
   diffs.delete(v.blob)
 }
 
-export function notify(text: string, undo?: () => void) {
-  useSession.setState({ notice: { id: nextNoticeId++, text, undo } })
+export function notify(text: string, undo?: () => void, stay = false) {
+  useSession.setState({ notice: { id: nextNoticeId++, text, undo, stay } })
 }
+
+/** 'a.jpg, b.jpg and 3 more' */
+const named = (names: readonly string[]) => (names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(', '))
 
 let storageWarned = false
 
@@ -124,8 +131,10 @@ function persist(task: Promise<void>) {
       isBlocked(error)
         ? (error as DOMException).message
         : full
-          ? 'Browser storage is full: some images or results will not survive a reload'
-          : 'This browser cannot keep your images across reloads',
+          ? 'Browser storage is full. Download before you close this tab: some images or results will not be here next time.'
+          : 'This browser cannot keep your images for next time. Download before you close this tab.',
+      undefined,
+      true,
     )
   })
 }
@@ -242,20 +251,21 @@ function carriedPin({ pinned, variants }: ImageEntry, before: SettingsState): st
  */
 function replan(id: string, before = useSettings.getState()) {
   const image = useSession.getState().images[id]
-  if (!image || image.status === 'error') return
   const { enabled, maxBytes, maxEdge } = useSettings.getState()
+  // One that could not be read may have been too large: another size is another try.
+  if (!image || (image.status === 'error' && maxEdge === before.maxEdge)) return
   const size = image.sourceWidth === null ? null : outputSize(image.sourceWidth, image.sourceHeight!, resizeSetting())
   const resized = maxEdge !== before.maxEdge && (size === null || size.width !== image.width || size.height !== image.height)
   const tuned = enabled.flatMap((format) => tunedVariant(image, format)?.spec ?? [])
   const variants: Record<string, Variant> = {}
-  for (const spec of [...plannedSpecs(enabled, maxBytes), ...tuned]) {
+  for (const spec of [...plannedSpecs(formatsFor(enabled, { ...image, ...size }), maxBytes), ...tuned]) {
     const key = variantKey(spec)
     variants[key] = (!resized && image.variants[key]) || newVariant(spec)
   }
   dropResults(id, Object.values(image.variants).filter((v) => variants[v.key] !== v))
   const pin = carriedPin(image, before)
   const pinned = pin === ORIGINAL || (pin !== null && variants[pin]) ? pin : null
-  patchImage(id, (img) => ({ ...img, ...(resized && { status: 'probing', ...size }), variants, pinned }))
+  patchImage(id, (img) => ({ ...img, ...(resized && { status: 'probing', error: null, ...size }), variants, pinned }))
   if (resized) {
     persist(saveImage(savedImage(useSession.getState().images[id], null)))
     startProbe(image)
@@ -278,6 +288,8 @@ function dropResults(id: string, dropped: readonly Variant[]) {
 function changeSettings(update: Partial<SettingsState>) {
   const before = useSettings.getState()
   useSettings.setState(update)
+  // What was removed under the old settings can't come back as it was; the bin goes with its notice.
+  if (bin.length > 0) useSession.setState({ notice: null })
   const { exportContent, enabled } = useSettings.getState()
   // An export of a format that was just switched off would be empty.
   if (exportContent !== 'picks' && !enabled.includes(exportContent)) useSettings.setState({ exportContent: 'picks' })
@@ -310,12 +322,15 @@ export async function addFiles({ files, skipped }: IngestResult) {
   // New images join the saved session once it is back: before that they would be replaced by it.
   await restoreSession()
   if (skipped.length > 0) {
-    notify(`${skipped.length} ${skipped.length === 1 ? 'file' : 'files'} skipped: not a supported image`)
+    notify(`Left out, not images this app can read: ${named(skipped)}`, undefined, true)
   }
   if (files.length === 0) {
     if (skipped.length === 0) notify('No images found')
     return
   }
+  useSession.setState({ finished: null })
+  // Asks the browser not to clear the images by itself when space gets short. Firefox would ask the user in turn.
+  if (!/Firefox/.test(navigator.userAgent ?? '')) void navigator.storage?.persist?.()
   const entries: ImageEntry[] = files.map(({ file, relativePath, sourceType }) => {
     const slash = relativePath.lastIndexOf('/')
     return {
@@ -382,6 +397,8 @@ function startProbe(entry: ImageEntry) {
         }
       })
       persist(saveImage(savedImage(useSession.getState().images[entry.id], probe)))
+      // Its size and transparency decide which formats are worth making.
+      replan(entry.id)
     })
     .catch((error: unknown) => {
       if (error instanceof DOMException && error.name === 'AbortError') return
@@ -392,7 +409,9 @@ function startProbe(entry: ImageEntry) {
         for (const v of Object.values(image.variants)) revokeVariant(v)
         return { ...image, status: 'error', error: describeError(error), variants: {} }
       })
-      persist(saveImage(savedImage(useSession.getState().images[entry.id], null)))
+      // When the worker is to blame and not the file, the next visit tries again.
+      const again = error instanceof Error && error.name === 'WorkerError' && { status: 'probing' as const, error: null }
+      persist(saveImage({ ...savedImage(useSession.getState().images[entry.id], null), ...again }))
       persist(deleteVariants(entry.id))
     })
 }
@@ -413,30 +432,61 @@ function releaseImage(image: ImageEntry) {
   for (const v of Object.values(image.variants)) revokeVariant(v)
 }
 
-export function removeImage(id: string) {
-  const { images, order, selectedId, ticked } = useSession.getState()
-  const image = images[id]
-  if (!image) return
-  releaseImage(image)
-  const index = order.indexOf(id)
-  const nextOrder = order.filter((x) => x !== id)
-  const rest = { ...images }
-  delete rest[id]
-  useSession.setState({
-    images: rest,
-    order: nextOrder,
-    ticked: ticked.filter((x) => x !== id),
-    selectedId: selectedId === id ? (nextOrder[Math.min(index, nextOrder.length - 1)] ?? null) : selectedId,
-  })
-  persist(deleteImage(id))
+/** Images just removed, kept whole for as long as the notice offers to bring them back. */
+let bin: ImageEntry[] = []
+let undoRemoval: (() => void) | undefined
+useSession.subscribe((now, before) => {
+  if (now.notice !== before.notice && before.notice?.undo && before.notice.undo === undoRemoval) emptyBin()
+})
+
+function emptyBin() {
+  for (const image of bin) {
+    releaseImage(image)
+    persist(deleteImage(image.id))
+  }
+  bin = []
 }
 
-/** Empties the session and the saved copy of it. */
-export function clearAll() {
-  for (const image of Object.values(useSession.getState().images)) releaseImage(image)
-  useSession.setState({ images: {}, order: [], selectedId: null, view: 'stage', ticked: [] })
-  persist(clearSaved())
+export function removeImages(ids: readonly string[]) {
+  const before = useSession.getState()
+  const gone = before.order.filter((id) => ids.includes(id))
+  if (gone.length === 0) return
+  emptyBin()
+  const removed = gone.map((id) => before.images[id])
+  bin = removed
+  for (const id of gone) cancelJobs(id)
+  const order = before.order.filter((id) => !gone.includes(id))
+  // The one that takes the place of the selected image, or the last.
+  const next = before.order.slice(before.order.indexOf(before.selectedId ?? '')).find((id) => !gone.includes(id)) ?? order.at(-1) ?? null
+  useSession.setState({
+    images: Object.fromEntries(order.map((id) => [id, before.images[id]])),
+    order,
+    ticked: before.ticked.filter((id) => !gone.includes(id)),
+    selectedId: next,
+    ...(order.length === 0 && { view: 'stage' }),
+  })
+  undoRemoval = () => {
+    if (bin !== removed) return
+    bin = []
+    useSession.setState((now) => ({
+      images: { ...now.images, ...Object.fromEntries(removed.map((image) => [image.id, image])) },
+      order: [...before.order, ...now.order.filter((id) => !before.order.includes(id))],
+      selectedId: before.selectedId,
+      view: before.view,
+    }))
+    for (const image of removed) {
+      if (image.status === 'probing') startProbe(image)
+      // Work that was cancelled half way starts over.
+      for (const v of Object.values(image.variants)) if (v.status === 'encoding') patchVariant(image.id, v.key, { status: 'queued' })
+      replan(image.id)
+    }
+  }
+  notify(`Removed ${gone.length === 1 ? removed[0].name : countOf(gone)}`, undoRemoval)
 }
+
+export const removeImage = (id: string) => removeImages([id])
+
+export const clearAll = () => removeImages(useSession.getState().order)
 
 export function selectImage(id: string) {
   if (useSession.getState().images[id]) useSession.setState({ selectedId: id })
@@ -596,8 +646,9 @@ function specLabel({ format, goal }: VariantSpec): string {
 export function applyToAll(spec: VariantSpec, ids: readonly string[] = useSession.getState().order) {
   const { images, order } = useSession.getState()
   const def = getFormat(spec.format)
+  const settings = useSettings.getState()
   const readable = ids.filter((id) => images[id].status !== 'error')
-  const kept = readable.filter((id) => !def.supportsAlpha && images[id].hasAlpha)
+  const kept = readable.filter((id) => sitsOut(images[id], spec.format, settings))
   const unread = readable.filter((id) => !def.supportsAlpha && images[id].status === 'probing' && !images[id].hasAlpha)
   const applied = readable.filter((id) => !kept.includes(id) && !unread.includes(id))
   const { goal } = spec
@@ -611,7 +662,7 @@ export function applyToAll(spec: VariantSpec, ids: readonly string[] = useSessio
   })
   notify(
     `${specLabel(spec)} for ${countOf(applied)}` +
-      (kept.length > 0 ? ` · ${kept.length} with transparency kept their pick` : '') +
+      (kept.length > 0 ? ` · ${kept.length}${kept.every((id) => images[id].hasAlpha) ? ' with transparency' : ''} kept their pick` : '') +
       (unread.length > 0 ? ` · ${unread.length} still loading, apply again once ready` : ''),
     undo,
   )
@@ -644,7 +695,7 @@ function savedMeta(): SavedMeta {
   const { images, order, selectedId, view } = useSession.getState()
   const pinned: Record<string, string> = {}
   for (const id of order) if (images[id].pinned !== null) pinned[id] = images[id].pinned!
-  return { order, selectedId, view, pinned }
+  return { order, selectedId, view, pinned, ...(bin.length > 0 && { removed: bin.map((image) => image.id) }) }
 }
 
 /* Order, selection, view and sign-offs are written after changes settle (they change on every click). */
@@ -762,13 +813,29 @@ export function downloadVariant(id: string, key: string) {
   const image = images[id]
   if (!image) return
   // The name the copied HTML uses.
-  const name = renamed(image.name, useSettings.getState().names, order.indexOf(id) + 1, order.length)
-  if (key === ORIGINAL) {
-    downloadBlob(image.file, name)
-    return
-  }
+  const { name, base } = namedSources(order.map((x) => images[x]), useSettings.getState().names)[order.indexOf(id)]
   const v = image.variants[key]
-  if (v?.blob) downloadBlob(v.blob, outputPath(name, v.spec))
+  const blob = key === ORIGINAL ? image.file : v?.blob
+  if (!blob) return
+  downloadBlob(blob, (v ? outputPath(base, v.spec) : name).split('/').at(-1)!)
+  useSession.setState({ finished: { images: 1, files: 1, before: image.bytes, after: blob.size, folder: null } })
+}
+
+/** How many files the pick of one image makes: more than one with web sizes, which also bring their HTML. */
+export function fileCount(id: string): number {
+  const { images, order } = useSession.getState()
+  const settings = useSettings.getState()
+  const { files } = planExport(order.map((x) => images[x]), settings, [id])
+  return files.length + (settings.widths.length > 0 ? 1 : 0)
+}
+
+/** The main action for one image: its picked file, or with web sizes the whole set the copied HTML names. */
+export function downloadPick(id: string) {
+  const settings = useSettings.getState()
+  const image = useSession.getState().images[id]
+  const key = image ? currentPick(image, settings) : null
+  if (settings.widths.length > 0) void runExport([id])
+  else if (key !== null) downloadVariant(id, key)
 }
 
 /** Ready-to-paste <picture> markup naming the files an export writes right now; '' until the image has a result. */
@@ -778,64 +845,99 @@ export function pictureSnippet(imageId: string): string {
   return snippetFor(images[imageId], planExport(order.map((id) => images[id]), useSettings.getState()).files)
 }
 
-/** Downloads or saves the files of all images, or of some. */
+let exportJob: AbortController | null = null
+
+export function cancelExport() {
+  exportJob?.abort()
+  useSession.setState({ exporting: null })
+}
+
+/** Resolves once every one of these images has its final file, whatever the settings are by then. */
+async function allDecided(ids: readonly string[], signal: AbortSignal): Promise<void> {
+  while (!signal.aborted) {
+    const settings = useSettings.getState()
+    const { images, order } = useSession.getState()
+    const { pending } = planExport(order.map((id) => images[id]), settings, ids)
+    // Their file is there, but a smaller one may still come.
+    const open = (image?: ImageEntry) => image && image.pinned === null && undecided(image, settings) && currentPick(image, settings) !== null
+    const left = pending + (settings.exportContent === 'picks' ? ids.filter((id) => open(images[id])).length : 0)
+    if (left === 0) return
+    useSession.setState({ exporting: { done: ids.length - left, total: ids.length } })
+    await new Promise<void>((changed) => {
+      const stop = useSession.subscribe((now, before) => {
+        if (now.images === before.images && !signal.aborted) return
+        stop()
+        changed()
+      })
+    })
+  }
+}
+
+/** Downloads or saves the files of all images, or of some, as soon as they are all made. */
 export async function runExport(only?: readonly string[]) {
   if (useSession.getState().exporting) return
-  const settings = useSettings.getState()
-  const { images: byId, order } = useSession.getState()
-  const images = order.map((id) => byId[id])
-  const { files, pending, failed } = planExport(images, settings, only)
-  if (files.length === 0) {
-    notify(pending > 0 ? 'Nothing to export yet: results are still encoding' : 'Nothing to export')
-    return
-  }
-  const missing = files.filter((f) => f.encode !== null)
-  let done = 0
-  const total = missing.length
-  useSession.setState({ exporting: { done, total } })
+  const { images: now, order: all } = useSession.getState()
+  const wanted = (only ?? all).filter((id) => now[id] && now[id].status !== 'error')
+  if (wanted.length === 0) return notify('Nothing to download')
+  if (overLimit(wanted.length)) return offerPro(wanted)
+  const { signal } = (exportJob = new AbortController())
+  useSession.setState({ exporting: { done: 0, total: wanted.length }, finished: null })
   try {
-    const toFolder = settings.exportDestination === 'folder' && canSaveToDirectory
+    // Asked first: a browser shows its folder window only right after a click.
+    const toFolder = useSettings.getState().exportDestination === 'folder' && canSaveToDirectory
     const folder = toFolder ? await pickDirectory() : null
     if (toFolder && !folder) return
+    await allDecided(wanted, signal)
+    if (signal.aborted) return
+    const settings = useSettings.getState()
+    const { images: byId, order } = useSession.getState()
+    const images = order.map((id) => byId[id])
+    const { files, failed } = planExport(images, settings, only)
+    const missing = files.filter((f) => f.encode !== null)
+    let done = 0
+    const total = missing.length
+    if (total > 0) useSession.setState({ exporting: { done, total } })
     await Promise.all(
       missing.map(async (file) => {
         const { spec, resize } = file.encode!
         const from = { imageId: file.imageId, source: byId[file.imageId].file, resize }
         try {
-          file.blob = (await pool.encode(from, spec, { priority: () => PRIORITY.export, area: () => areaOf(byId[file.imageId]) })).blob
+          file.blob = (await pool.encode(from, spec, { priority: () => PRIORITY.export, area: () => areaOf(byId[file.imageId]), signal })).blob
         } catch (error) {
+          if (signal.aborted) return
           console.warn(`${NAME}: could not encode ${file.path}`, error)
+          failed.push(file.path)
         }
-        useSession.setState({ exporting: { done: ++done, total } })
+        if (!signal.aborted) useSession.setState({ exporting: { done: ++done, total } })
       }),
     )
+    if (signal.aborted) return
     const written = files.filter((f) => f.blob !== null)
+    if (written.length === 0) return notify(`Nothing to download: no result for ${named(failed)}`, undefined, true)
     const entries = written.map(({ path, blob, lastModified }): ExportEntry => ({ path, blob: blob!, lastModified }))
     if (settings.widths.length > 0) {
       const snippets = images.map((image) => snippetFor(image, written)).filter((snippet) => snippet !== '')
       entries.push({ path: 'picture.html', blob: new Blob([picturePage(snippets)], { type: 'text/html' }) })
     }
-    const note = skippedNote(pending, failed + files.length - written.length)
-    if (folder) {
-      const own = await saveToDirectory(folder, entries, images.map((image) => image.file))
-      const where = own === null ? '' : ` in a new “${own}” folder, so your originals stay`
-      notify(`Saved ${entries.length} ${entries.length === 1 ? 'file' : 'files'}${where}${note}`)
-    } else {
-      await downloadZip(entries, zipName(images))
-      notify(`Exported ${entries.length} ${entries.length === 1 ? 'file' : 'files'}${note}`)
-    }
+    const saved = folder ? await saveToDirectory(folder, entries) : null
+    if (!folder) await downloadZip(entries, zipName(images))
+    // The first file of an image is its own; the rest are the web sizes of it.
+    const own = new Map(written.toReversed().map((f) => [f.imageId, f.blob!.size]))
+    const before = [...own.keys()].reduce((sum, id) => sum + byId[id].bytes, 0)
+    const after = [...own.values()].reduce((sum, bytes) => sum + bytes, 0)
+    useSession.setState({ finished: { images: own.size, files: entries.length, before, after, folder: folder && (saved ? `${folder.name}/${saved}` : folder.name) } })
+    const same = [...own.keys()].filter((id) => failure(byId[id], settings) !== null).map((id) => byId[id].name)
+    const notes = [failed.length > 0 && `Not included, no result: ${named(failed)}`, same.length > 0 && `Not made smaller, the original is included: ${named(same)}`]
+    if (notes.some(Boolean)) notify(notes.filter(Boolean).join('. '), undefined, true)
   } catch (error) {
-    notify(`Export failed: ${describeError(error)}`)
+    notify(`Download failed: ${describeError(error)}`, undefined, true)
   } finally {
-    useSession.setState({ exporting: null })
+    // A cancelled export may already have made room for the next one.
+    if (exportJob?.signal === signal) {
+      exportJob = null
+      useSession.setState({ exporting: null })
+    }
   }
-}
-
-function skippedNote(pending: number, failed: number): string {
-  const parts = []
-  if (pending > 0) parts.push(`${pending} still encoding`)
-  if (failed > 0) parts.push(`${failed} failed`)
-  return parts.length > 0 ? ` · ${parts.join(', ')} not included` : ''
 }
 
 function zipName(images: readonly ImageEntry[]): string {

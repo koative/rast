@@ -18,12 +18,15 @@ export const LOOKS: readonly LookDef[] = [
   { id: 'glance', label: 'Glanceproof', score: 70, means: 'Nothing looks wrong without the original next to it' },
 ]
 
+/** A byte limit is a ceiling: below it nothing gets bigger than this look needs. */
+export const LIMIT_LOOK: LookId = 'stare'
+
 export type Goal =
   /** Smallest file that reaches the look's score. */
   | { kind: 'look'; look: LookId }
   /** The user's own encoder quality. */
   | { kind: 'quality'; quality: number }
-  /** Best-scoring file no larger than maxBytes. */
+  /** Like the look LIMIT_LOOK, but no larger than maxBytes: where that is too little room, the best-scoring file that fits. */
   | { kind: 'fit'; maxBytes: number }
   /** png only. */
   | { kind: 'lossless' }
@@ -68,7 +71,7 @@ export const FORMATS: readonly FormatDef[] = [
   },
   {
     id: 'jpeg',
-    label: 'JPEG',
+    label: 'JPG',
     mime: 'image/jpeg',
     ext: 'jpg',
     defaultEnabled: true,
@@ -77,7 +80,7 @@ export const FORMATS: readonly FormatDef[] = [
   },
   {
     id: 'png-lossy',
-    label: 'PNG (lossy)',
+    label: 'PNG-8',
     mime: 'image/png',
     ext: 'png',
     defaultEnabled: true,
@@ -145,6 +148,24 @@ export function plannedSpecs(enabled: readonly FormatId[], maxBytes: number | nu
     if (maxBytes !== null) return [{ format, goal: { kind: 'fit', maxBytes } }]
     return LOOKS.map(({ id: look }) => ({ format, goal: { kind: 'look', look } }))
   })
+}
+
+/** The longest side a WebP can have. */
+export const MAX_WEBP = 16_383
+
+/**
+ * The enabled formats worth making of an image. PNG only makes a photo larger that a camera has already compressed,
+ * and WebP ends at a size. When only those are enabled they are made all the same: then it is what was asked for.
+ */
+export function formatsFor(
+  enabled: readonly FormatId[],
+  { sourceType, hasAlpha, width, height }: { sourceType: SourceType; hasAlpha: boolean; width: number | null; height: number | null },
+): readonly FormatId[] {
+  const photo = !hasAlpha && (sourceType === 'jpeg' || sourceType === 'heic')
+  const tall = Math.max(width ?? 0, height ?? 0) > MAX_WEBP
+  const possible = enabled.filter((format) => !(tall && format === 'webp'))
+  const worth = possible.filter((format) => !(photo && format.startsWith('png')))
+  return [worth, possible, enabled].find((formats) => formats.length > 0) ?? []
 }
 
 /** Shown everywhere, mail apps included. */

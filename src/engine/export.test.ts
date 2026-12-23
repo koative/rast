@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { dedupePaths, saveToDirectory } from './export'
+import { dedupePaths, finalPaths, saveToDirectory } from './export'
 
 const blob = new Blob(['x'])
 const paths = (...list: string[]) => dedupePaths(list.map((path) => ({ path, blob }))).map((e) => e.path)
@@ -66,23 +66,30 @@ describe('saveToDirectory', () => {
       },
     } as unknown as FileSystemDirectoryHandle
   }
-  const source = new File(['the original'], 'photo.jpg', { lastModified: 1000 })
   const entries = [
     { path: 'shots/photo.jpg', blob: new Blob(['small']) },
     { path: 'picture.html', blob: new Blob(['<img>']) },
   ]
 
-  test('never replaces a source: everything goes into a folder of its own instead', async () => {
-    const files = new Map([['shots/photo.jpg', source]])
-    expect(await saveToDirectory(folder(files), entries, [source])).toBe('stareproof')
-    expect(files.get('shots/photo.jpg')).toBe(source)
+  test('never replaces a file, whoever made it: everything goes into a new folder instead', async () => {
+    const other = new File(['not ours'], 'picture.html')
+    const files = new Map([['picture.html', other]])
+    expect(await saveToDirectory(folder(files), entries)).toBe('stareproof')
+    expect(files.get('picture.html')).toBe(other)
     expect(await files.get('stareproof/shots/photo.jpg')!.text()).toBe('small')
-    expect([...files.keys()]).toContain('stareproof/picture.html')
+    expect(await saveToDirectory(folder(files), entries)).toBe('stareproof (2)')
+    expect([...files.keys()]).toContain('stareproof (2)/picture.html')
   })
 
-  test('replaces an earlier export', async () => {
-    const files = new Map([['shots/photo.jpg', new File(['older'], 'photo.jpg')]])
-    expect(await saveToDirectory(folder(files), entries, [source])).toBeNull()
+  test('writes straight into a folder that has none of the names', async () => {
+    const files = new Map([['shots/other.jpg', new File(['other'], 'other.jpg')]])
+    expect(await saveToDirectory(folder(files), entries)).toBeNull()
     expect(await files.get('shots/photo.jpg')!.text()).toBe('small')
+    expect(await files.get('shots/other.jpg')!.text()).toBe('other')
   })
+})
+
+test('names Windows keeps for itself get a mark', () => {
+  const names = finalPaths(['CON.avif', 'aux/nul', 'console.avif'].map((path) => ({ path }))).map((e) => e.path)
+  expect(names).toEqual(['_CON.avif', '_aux/_nul', 'console.avif'])
 })
