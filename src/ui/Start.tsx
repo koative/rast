@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { formatBytes } from '../engine/format-bytes'
 import { DEMO } from './demo'
-import { loadSamples, pickFiles } from './pickers'
+import { loadSamples, pickFiles, touchOnly } from './pickers'
 import { fileOf, type ThreadPhoto } from './pull'
 import { Say } from './Say'
 import { STILL } from './thread'
@@ -30,8 +30,7 @@ export function Start({ title, lead }: { title?: string; lead?: string }) {
   const [rest, setRest] = useState<string | null>(null)
   const [moment, setMoment] = useState(STILL)
   const [touched, setTouched] = useState(false)
-  // Phones can't drop files, paste from a keyboard, or pick folders; offer what they can do.
-  const touchOnly = window.matchMedia('(hover: none) and (pointer: coarse)').matches
+  const touch = touchOnly()
   if (moment.pulling && !touched) setTouched(true)
 
   const at = moment.at[PHOTO.id] ?? null
@@ -78,9 +77,9 @@ export function Start({ title, lead }: { title?: string; lead?: string }) {
           <Say className="more" lines={[more]} />
           <div className="start-actions">
             <button type="button" className="go" onClick={() => pickFiles(false)}>
-              Choose {touchOnly ? 'photos' : 'images'}
+              Choose {touch ? 'photos' : 'images'}
             </button>
-            {!touchOnly && (
+            {!touch && (
               <button type="button" className="cap" onClick={() => pickFiles(true)}>
                 Choose a folder
               </button>

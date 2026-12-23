@@ -107,7 +107,7 @@
   margin-left: auto;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1080px) and (min-height: 501px), (max-width: 599px) {
   .bar > .ends,
   .bar > .ends > .tools {
     flex: 1 1 100%;
@@ -116,5 +116,20 @@
 
   .bar > .ends > .tools > :not(.go-more, .menu) {
     flex: 1 1 auto;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 600px) {
+  .totals thead :is(th, td) {
+    height: 26px;
+    padding-top: 2px;
+  }
+
+  .totals tbody button {
+    min-height: 34px;
+  }
+
+  .totals tbody tr:last-child > * {
+    padding-bottom: 4px;
   }
 }

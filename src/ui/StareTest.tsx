@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 import { Minus, Plus, X } from 'lucide-react'
 import { formatBytes } from '../engine/format-bytes'
 import { byChance } from './chance'
+import { touchOnly } from './pickers'
 import { moved, zoomed, type Spot } from './spot'
 import './StareTest.css'
 
@@ -41,6 +42,7 @@ export function StareTest({ originalUrl, resultUrl, natural, start, originalByte
   const fingers = useRef(new Map<number, { x: number; y: number }>())
   /** How far this press has gone. */
   const gone = useRef(0)
+  const touch = touchOnly()
   const dpr = window.devicePixelRatio || 1
   const full = { width: natural.width / dpr, height: natural.height / dpr }
 
@@ -176,7 +178,7 @@ export function StareTest({ originalUrl, resultUrl, natural, start, originalByte
         <p aria-live="polite">
           {answer === null ? (
             <>
-              One is {formatBytes(originalBytes)}, the other {formatBytes(resultBytes)}. <strong>Click the smaller file.</strong> Scroll or pinch to zoom, drag to move.
+              One is {formatBytes(originalBytes)}, the other {formatBytes(resultBytes)}. <strong>{touch ? 'Tap' : 'Click'} the smaller file.</strong> {touch ? 'Pinch' : 'Scroll or pinch'} to zoom, drag to move.
             </>
           ) : (
             <>

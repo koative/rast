@@ -87,6 +87,7 @@
   }
 
   .seg > button {
+    flex: none;
     width: 38px;
   }
 
@@ -96,5 +97,12 @@
 
   .name > span {
     max-width: 100px;
+  }
+}
+
+/* Two letters of a name tell nothing. */
+@media (max-width: 359px) {
+  .seg > button + .name {
+    display: none;
   }
 }

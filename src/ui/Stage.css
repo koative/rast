@@ -130,3 +130,14 @@
     writing-mode: vertical-rl;
   }
 }
+
+@media (max-height: 500px) and (min-width: 600px) {
+  /* The looks need the whole left edge. */
+  .thread[data-mode='stage'] .say {
+    text-align: right;
+  }
+
+  .thread[data-mode='stage'] .say .l > span {
+    padding-inline: 16px var(--edge);
+  }
+}

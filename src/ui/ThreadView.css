@@ -232,3 +232,37 @@
     margin-bottom: 10px;
   }
 }
+
+/* Clear of the looks on the other side. */
+@media (max-width: 374px) {
+  .read > span {
+    max-width: 20ch;
+  }
+}
+
+/* A phone on its side: the size becomes one line. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .read {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding-block: 7px;
+  }
+
+  .read strong {
+    font-size: 1.75rem;
+  }
+
+  .read > span {
+    max-width: none;
+  }
+
+  .read > span,
+  .read label {
+    margin-top: 0;
+  }
+
+  .words > .say {
+    margin-bottom: 6px;
+  }
+}

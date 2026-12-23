@@ -40,6 +40,9 @@ export interface ThreadHandlers {
 /** What scrolls by itself; the thread leaves it alone. */
 const ROWS = '[popover], .tray, .totals-scroll'
 
+/** A phone on its side; the stylesheets ask the same question. */
+const SHORT = '(max-height: 500px) and (min-width: 600px)'
+
 /** One photo with everything that moves. */
 interface Cell {
   photo: ThreadPhoto
@@ -118,6 +121,8 @@ export class Thread {
   #top = 0
   #bottom = 0
   #phone = false
+  /** A phone on its side: hardly any height. */
+  #short = false
   /** Height of the buttons along the bottom edge. */
   #bar = 0
 
@@ -346,16 +351,19 @@ export class Thread {
     }
     ;[this.#W, this.#H, this.#dpr] = [W, H, dpr]
     this.#phone = W <= 720
+    this.#short = matchMedia(SHORT).matches
     const { mode } = this.#scene
-    const phone = this.#phone
+    const [phone, short] = [this.#phone, this.#short]
     // Room for the size above the thread's highest place, and for the ring, the words and the buttons under its
     // lowest. Not while pulling: the words change with the pull, and would move the scale under the hand.
     if (!this.#pull) {
       const height = (what: string) => this.#root.querySelector<HTMLElement>(what)?.offsetHeight ?? 0
       this.#bar = height('.bar')
-      const words = mode === 'start' ? (phone ? height('.words') + 80 : 176) : this.#bar + (phone ? 185 : mode === 'folder' ? 160 : 120)
-      this.#top = Math.min(phone ? 158 : 168, H * 0.4)
-      this.#bottom = Math.max(this.#top + 120, H - words)
+      const words = short ? this.#bar + 80 : mode === 'start' ? (phone ? height('.words') + 80 : 176) : this.#bar + (phone ? 185 : mode === 'folder' ? 160 : 120)
+      this.#top = short ? 104 : Math.min(phone ? 158 : 168, H * 0.4)
+      this.#bottom = Math.max(this.#top + (short ? 40 : 120), H - words)
+      // Beside the words there, not over them.
+      if (mode === 'start' && !this.#touched) for (const c of this.#cells) c.ax = short ? 0.68 : 0.5
     }
 
     const inScene = new Set(this.#scene.photos.map((p) => p.id))
@@ -388,7 +396,7 @@ export class Thread {
     const whole = Math.min(toW / width, (bottom - top) / height, 1)
     const seen = (toW * this.#H) / (width * height * cover ** 2)
     const tall = height * whole > this.#H * 0.6
-    return cover <= 1.5 && (seen >= 0.72 || !tall) ? cover : whole
+    return cover <= 1.5 && (seen >= (this.#short ? 0.5 : 0.72) || !tall) ? cover : whole
   }
 
   #wholeZ({ photo: { width, height }, toS }: Cell): number {
@@ -415,7 +423,7 @@ export class Thread {
     const from = Math.max(span.top, y)
     const to = Math.min(span.bottom, y + h)
     const short = Math.max(0, 200 - (to - from)) / 2
-    return { top: from - short, bottom: to + short, reach }
+    return { top: Math.max(span.top, from - short), bottom: Math.min(span.bottom, to + short), reach }
   }
 
   /** Where the photo lies in the window now. */
@@ -701,7 +709,8 @@ export class Thread {
     el.hidden = this.#open < 0.02 || this.#scene.showOriginal
     if (el.hidden) return
     const [W, H, dpr, open] = [this.#W, this.#H, this.#dpr, this.#open]
-    const big = this.#phone ? 70 : 104
+    const small = this.#phone || this.#short
+    const big = small ? 70 : 104
     const r = 17 + (big - 17) * open
     const { x: px, y: py, s } = this.#rect(c)
     const m = Math.max(3, s * 2.5)
@@ -712,7 +721,7 @@ export class Thread {
     const touch = this.#pull?.touch ?? false
     const words = [...this.#root.querySelectorAll('.say .l > span')].map((l) => l.getBoundingClientRect())
     const under = ty + 23 + 2 * big
-    const above = !this.#phone && (under + 10 > H || words.some((l) => under > l.top - this.#offsetTop() && tx - big < l.right)) ? 1 : 0
+    const above = !small && (under + 10 > H || words.some((l) => under > l.top - this.#offsetTop() && tx - big < l.right)) ? 1 : 0
     this.#flip += this.#calm.matches ? above - this.#flip : (above - this.#flip) * 0.22
     // Beside the finger, not under it.
     const x = tx + (touch ? (tx > W / 2 ? -1 : 1) * (big + 34) * open : 0)
@@ -769,7 +778,7 @@ export class Thread {
       ring.dataset.open = String(this.#open > 0.02)
     }
     const above = find('[data-ride=above]')
-    if (above) above.style.transform = `translateY(${Math.max(c.pin, 0) - above.offsetHeight - 6}px)`
+    if (above) above.style.transform = `translateY(calc(${Math.max(c.pin, 0) - 6}px - 100%))`
     const below = find('[data-ride=below]')
     if (below) below.style.transform = `translateY(${c.pin + 6}px)`
     let lowest = -Infinity
@@ -785,7 +794,7 @@ export class Thread {
       if (!cell) continue
       el.style.left = `${cell.x}px`
       el.style.width = `${cell.w}px`
-      size.style.transform = `translateY(${cell.pin - size.offsetHeight - 4}px)`
+      size.style.transform = `translateY(calc(${cell.pin - 4}px - 100%))`
       name.style.transform = `translateY(${cell.pin + (this.#phone && cell === holder ? 62 : 4)}px)`
     }
   }
@@ -794,7 +803,7 @@ export class Thread {
 
   /** Pixels past the catch before the thread gives. */
   get #limit(): number {
-    return this.#phone ? 105 : 135
+    return this.#phone || this.#short ? 105 : 135
   }
 
   #grab(x: number, touch: boolean): void {

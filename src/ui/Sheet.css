@@ -203,3 +203,38 @@
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   }
 }
+
+/* A phone on its side: the table comes first and scrolls away, only the downloads stay. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    padding: calc(var(--head) + 12px) 0 calc(var(--bar) + 20px + env(safe-area-inset-bottom));
+  }
+
+  .sheet > .say {
+    order: -2;
+    margin-bottom: 12px;
+    font-size: 1.5rem;
+  }
+
+  .sheet > .bar {
+    display: contents;
+  }
+
+  .sheet .totals-scroll {
+    order: -1;
+    /* Part of the page here, so a finger on it scrolls the page too. */
+    touch-action: auto;
+  }
+
+  .sheet .ends {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 2;
+    flex-direction: row;
+    justify-content: flex-end;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: linear-gradient(var(--ink), var(--ink)) bottom / 100% env(safe-area-inset-bottom) no-repeat;
+  }
+}

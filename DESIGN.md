@@ -95,7 +95,7 @@ One curve, `cubic-bezier(0.16, 1, 0.3, 1)`. The thread is the exception: it is a
 
 ## Layout
 
-The photo is fixed to the window; strips sit in its corners and along its bottom edge. At 1080px the tools drop under the tray; at 720px labels shorten and the tray and the table scroll sideways. The written part of the start page is plain text on ink and paper, below the first screen.
+The photo is fixed to the window; strips sit in its corners and along its bottom edge. At 1080px the tools drop under the tray; at 720px labels shorten and the tray and the table scroll sideways. There a menu runs from edge to edge out of the bar it belongs to, over a dimmed photo, and is never taller than the room beside that bar. Up to eight photos stand side by side, four on a phone; more become a grid. A phone on its side (under 500px high) gets one line per file without crops, a one-line size, and always the grid for several photos. `--edge` keeps the words clear of the camera. The written part of the start page is plain text on ink and paper, below the first screen.
 
 ## Do and Don't
 

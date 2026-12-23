@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, Code, CopyCheck, Eye, Flame, Keyboard, Trash2 } from 'lucide-react'
+import { ChevronDown, Code, CopyCheck, Eye, Flame, Keyboard, Trash2, ZoomIn } from 'lucide-react'
 import { getFormat, getLook, LOOKS, type FormatId } from '../engine/formats'
 import { formatBytes } from '../engine/format-bytes'
 import { filesOf, type Ladder } from '../state/ladder'
@@ -26,13 +26,15 @@ import { useViewer } from '../state/viewer'
 import { FolderBar, LimitNote } from './Bar'
 import { formatName } from './format'
 import { Menu } from './Menu'
+import { touchOnly } from './pickers'
 import { Say } from './Say'
 import { StareTest } from './StareTest'
 import { openThread, STILL, type Moment } from './thread'
 import { Tray } from './Tray'
-import { SLICES, type ThreadPhoto } from './pull'
+import type { ThreadPhoto } from './pull'
 import { ThreadView } from './ThreadView'
 import { useProgress } from './useProgress'
+import { useSlices } from './useSlices'
 import { shownScore, smaller, stageWords } from './words'
 import './Stage.css'
 
@@ -83,6 +85,7 @@ export function Stage() {
   const settings = useSettings()
   const showOriginal = useViewer((s) => s.showOriginal)
   const [moment, setMoment] = useState(STILL)
+  const slices = useSlices()
   const folder = view === 'grid'
   const image = selectedId ? images[selectedId] : undefined
 
@@ -106,7 +109,7 @@ export function Stage() {
     )
   }
 
-  const shown = order.length <= SLICES ? order.map((id) => images[id]) : [image]
+  const shown = order.length <= slices ? order.map((id) => images[id]) : [image]
   const photos = shown.map((i) => (i.id === image.id ? photoOf(i, format, settings, ladder, heat) : photoOf(i, formatInPlay(i, settings), settings, null, null)))
   const files = filesOf(image, format, ladder)
   const passing = files.find((v) => v.key === moment.at[image.id]) ?? null
@@ -354,10 +357,9 @@ function Tools({ image, file, moment }: { image: ImageEntry; file: Variant | nul
         onKeyDown={(e) => e.key === ' ' && show(true)}
         onBlur={() => show(false)}
       >
-        <span className="long">Hold for original</span>
-        <span className="short">Original</span>
+        Hold for original
       </button>
-      <button type="button" className="cap" title="Double-click the photo, or Z" onClick={() => openThread.current?.zoom()}>
+      <button type="button" className="cap long" title="Double-click the photo, or Z" onClick={() => openThread.current?.zoom()}>
         {ZOOM[moment.zoom]}
       </button>
       {count > 1 && (
@@ -372,12 +374,13 @@ function Tools({ image, file, moment }: { image: ImageEntry; file: Variant | nul
         Download <span>{formatBytes(file?.bytes ?? image.bytes)}</span>
       </button>
       <Menu id="more-menu" anchor={anchor} label="More" placement="above">
+        {item(<ZoomIn />, ZOOM[moment.zoom], 'Z', () => openThread.current?.zoom())}
         {item(<Eye />, 'Blind test', 'T', () => useViewer.setState({ test: true }), !kept || kept.spec.goal.kind === 'lossless')}
         {item(<Flame />, diff ? 'Hide where it differs' : 'Show where it differs', 'X', () => useViewer.setState({ diff: !diff }), !kept)}
         {item(<Code />, 'Copy HTML', '', () => void copy(), !kept)}
         {count > 1 && item(<CopyCheck />, `Use for all ${count} images`, '', () => kept && applyToAll(kept.spec), !kept)}
         <div className="menu-sep" />
-        {item(<Keyboard />, 'Keyboard shortcuts', '?', () => useViewer.setState({ shortcutsOpen: true }))}
+        {!touchOnly() && item(<Keyboard />, 'Keyboard shortcuts', '?', () => useViewer.setState({ shortcutsOpen: true }))}
         {item(<Trash2 />, 'Remove this image', '⌫', () => removeImage(image.id))}
       </Menu>
     </div>

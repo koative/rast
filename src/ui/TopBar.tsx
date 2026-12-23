@@ -7,8 +7,8 @@ import { dimensions } from './format'
 import { LogoMark } from './Logo'
 import { Menu } from './Menu'
 import { OutputMenu } from './OutputMenu'
-import { pickFiles } from './pickers'
-import { SLICES } from './pull'
+import { pickFiles, touchOnly } from './pickers'
+import { useSlices } from './useSlices'
 import './TopBar.css'
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
@@ -19,6 +19,7 @@ export function TopBar() {
   const view = useSession((s) => s.view)
   const image = useSession((s) => (s.selectedId ? s.images[s.selectedId] : null))
   const grid = useViewer((s) => s.grid)
+  const slices = useSlices()
   return (
     <header className="topbar">
       <span className="brand cap">
@@ -56,7 +57,7 @@ export function TopBar() {
               All {count}
             </button>
           )}
-          {view === 'grid' && count > 1 && count <= SLICES && (
+          {view === 'grid' && count > 1 && count <= slices && (
             <button
               type="button"
               className="cap"
@@ -115,7 +116,7 @@ function AddButton() {
       </button>
       <Menu id="add-menu" anchor={anchor} label="Add images">
         {item(<ImagePlus />, 'Choose images…', `${MOD}O`, () => pickFiles(false))}
-        {item(<FolderOpen />, 'Choose a folder…', `⇧${MOD}O`, () => pickFiles(true))}
+        {!touchOnly() && item(<FolderOpen />, 'Choose a folder…', `⇧${MOD}O`, () => pickFiles(true))}
         <div className="menu-sep" />
         {item(<Trash2 />, 'Remove all images', '', clearAll)}
       </Menu>

@@ -8,6 +8,8 @@
   min-width: 0;
   padding: 10px 18px 12px var(--edge);
   overflow-x: auto;
+  /* The chosen file comes into view with its neighbour. */
+  scroll-padding-inline: 96px;
   scrollbar-width: none;
   background: var(--ink);
   touch-action: pan-x;
@@ -114,7 +116,7 @@
 }
 
 /* Next to the tray: what to do with the file, stacked to its height. */
-@media (min-width: 1081px) {
+@media (min-width: 1081px) and (min-height: 501px) {
   .bar > .pad {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -155,5 +157,31 @@
 
   .file {
     width: 64px;
+  }
+}
+
+/* A phone on its side keeps the height for the photo: one line per file, no crops. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .tray {
+    padding-block: 6px;
+  }
+
+  .tray-group > p {
+    margin-bottom: 1px;
+    padding-left: 7px;
+  }
+
+  .file {
+    width: auto;
+    padding: 1px 7px 2px;
+  }
+
+  .file-crop {
+    display: none;
+  }
+
+  .file[aria-pressed='true'] {
+    background: var(--paper);
+    color: var(--ink);
   }
 }

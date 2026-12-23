@@ -8,11 +8,11 @@ import { useViewer } from './state/viewer'
 import { DropHint, Notice, Shortcuts } from './ui/Overlays'
 import { ingestTransfer, pickFiles } from './ui/pickers'
 import { Sheet } from './ui/Sheet'
-import { SLICES } from './ui/pull'
 import { Stage } from './ui/Stage'
 import { Start } from './ui/Start'
 import { openThread } from './ui/thread'
 import { TopBar } from './ui/TopBar'
+import { useSlices } from './ui/useSlices'
 
 /** What the search pages (pages/pages.ts) say instead of the start page's own words. */
 const PAGE = document.getElementById('root')!.dataset
@@ -22,13 +22,14 @@ export default function App() {
   const restored = useSession((s) => s.restored)
   const view = useSession((s) => s.view)
   const grid = useViewer((s) => s.grid)
+  const slices = useSlices()
   const dragging = useFileDrop()
   useShortcuts()
 
   return (
     <div className="app" data-empty={count === 0} data-view={view}>
       <TopBar />
-      {!restored ? null : count === 0 ? <Start title={PAGE.title} lead={PAGE.lead} /> : view === 'grid' && (grid || count > SLICES) ? <Sheet /> : <Stage />}
+      {!restored ? null : count === 0 ? <Start title={PAGE.title} lead={PAGE.lead} /> : view === 'grid' && (grid || count > slices) ? <Sheet /> : <Stage />}
       {dragging && <DropHint />}
       <Shortcuts />
       <Notice />

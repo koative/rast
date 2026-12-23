@@ -3,6 +3,9 @@ import { addFiles, notify } from '../state/session'
 
 const ACCEPT = 'image/*,.heic,.heif,.jxl,.avif'
 
+/** Phones and tablets: no files to drop, no folders to pick, no keys to press. */
+export const touchOnly = () => window.matchMedia('(hover: none) and (pointer: coarse)').matches
+
 /** Opens the native picker for images, or for a whole folder (keeps each file's relative path). */
 export function pickFiles(folder: boolean) {
   const input = document.createElement('input')

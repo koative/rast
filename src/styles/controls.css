@@ -136,6 +136,7 @@ svg.caret {
   align-items: end;
   justify-content: space-between;
   padding-bottom: env(safe-area-inset-bottom);
+  background: linear-gradient(var(--ink), var(--ink)) bottom / 100% env(safe-area-inset-bottom) no-repeat;
 }
 
 .bar > *,
@@ -186,12 +187,14 @@ svg.caret {
 
 /* Popover menu (native popover API; escapes every overflow container). */
 .menu {
-  inset: auto;
+  inset: auto var(--right) auto auto;
   min-width: 290px;
-  max-height: calc(100dvh - 84px);
-  margin: 0;
+  max-width: calc(100vw - var(--right) - env(safe-area-inset-left));
+  max-height: calc(var(--room) - 12px);
+  margin: 6px 0;
   padding: 10px 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border: 0;
   outline: 1px solid var(--line);
   background: var(--ink);
@@ -311,8 +314,15 @@ svg.caret {
   outline-color: var(--ink);
 }
 
-/* Between phone and laptop the groups stack and share the width. */
-@media (max-width: 1080px) {
+/* A finger has no keys to press. */
+@media (hover: none) {
+  .menu-item .hint {
+    display: none;
+  }
+}
+
+/* Between phone and laptop the groups stack and share the width, unless the phone lies on its side. */
+@media (max-width: 1080px) and (min-height: 501px), (max-width: 599px) {
   .bar > * {
     flex: 1 1 100%;
   }
@@ -379,5 +389,73 @@ svg.caret {
 
   .bar .tools > .go:not(.go-more) {
     flex-grow: 2;
+  }
+
+  /* From edge to edge, out of the bar it belongs to. */
+  .menu {
+    right: 0;
+    left: 0;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+  }
+
+  .menu::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+
+  .menu-note {
+    max-width: none;
+  }
+}
+
+/* The size already stands on the thread. */
+@media (max-width: 374px) {
+  .pad > .go > span {
+    display: none;
+  }
+}
+
+/* A phone on its side: height is what there is least of. thread.ts asks the same question. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .bar {
+    flex-wrap: nowrap;
+  }
+
+  /* The words name the limit, and Output takes it back. */
+  .bar > .limit {
+    display: none;
+  }
+
+  .bar > .pad {
+    flex: none;
+    align-self: stretch;
+  }
+
+  .pad > .cap:first-child {
+    box-shadow: inset 1px 0 var(--line);
+  }
+
+  .pad > .long {
+    display: none;
+  }
+
+  .say {
+    font-size: 1.0625rem;
+  }
+
+  .menu:not(.output):popover-open {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding-block: 5px;
+  }
+
+  .menu-item {
+    min-height: 40px;
+  }
+
+  .menu > :is(.menu-label, .menu-sep, .menu-note) {
+    grid-column: 1 / -1;
   }
 }

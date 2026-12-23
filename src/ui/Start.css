@@ -57,3 +57,18 @@
     flex: 1 1 auto;
   }
 }
+
+@media (max-height: 500px) and (min-width: 600px) {
+  .start .words > .say {
+    font-size: 1.625rem;
+  }
+
+  .start .words > .more {
+    margin-block: 4px 12px;
+    font-size: 1.0625rem;
+  }
+
+  .start-actions > * {
+    flex: none;
+  }
+}

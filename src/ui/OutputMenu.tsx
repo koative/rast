@@ -101,6 +101,9 @@ export function OutputMenu({ anchor }: { anchor: RefObject<HTMLElement | null> }
       <Section title="File names">
         <Names />
       </Section>
+      <button type="button" className="go output-done short" popoverTarget="output-menu" popoverTargetAction="hide">
+        Done
+      </button>
     </Menu>
   )
 }

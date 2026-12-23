@@ -2,8 +2,8 @@ import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 
 /**
  * Popover-API menu anchored to a trigger. The browser handles light dismiss, Escape and top-layer
- * stacking; this only positions it against the anchor each time it opens: below it (top bar) or above it
- * (the bottom bar).
+ * stacking; this only positions it against the anchor each time it opens or the screen turns: below it (top bar)
+ * or above it (the bottom bar), never higher than the room there. controls.css keeps its sides on the screen.
  */
 export function Menu({
   id,
@@ -28,21 +28,22 @@ export function Menu({
   useEffect(() => {
     const menu = ref.current
     if (!menu) return
-    const place = (event: Event) => {
-      if ((event as ToggleEvent).newState !== 'open' || !anchor.current) return
-      const box = anchor.current.getBoundingClientRect()
-      if (placement === 'below') {
-        menu.style.bottom = 'auto'
-        menu.style.top = `${box.bottom + 6}px`
-      } else {
-        menu.style.top = 'auto'
-        menu.style.bottom = `${window.innerHeight - box.top + 6}px`
-      }
-      menu.style.left = 'auto'
-      menu.style.right = `${document.documentElement.clientWidth - box.right}px`
+    const place = () => {
+      const box = anchor.current?.getBoundingClientRect()
+      if (!box) return
+      const below = placement === 'below'
+      menu.style.top = below ? `${box.bottom}px` : 'auto'
+      menu.style.bottom = below ? 'auto' : `${window.innerHeight - box.top}px`
+      menu.style.setProperty('--room', `${below ? window.innerHeight - box.bottom : box.top}px`)
+      menu.style.setProperty('--right', `${Math.max(0, document.documentElement.clientWidth - box.right)}px`)
     }
-    menu.addEventListener('beforetoggle', place)
-    return () => menu.removeEventListener('beforetoggle', place)
+    const onToggle = (event: Event) => (event as ToggleEvent).newState === 'open' && place()
+    menu.addEventListener('beforetoggle', onToggle)
+    window.addEventListener('resize', place)
+    return () => {
+      menu.removeEventListener('beforetoggle', onToggle)
+      window.removeEventListener('resize', place)
+    }
   }, [anchor, placement])
 
   return (

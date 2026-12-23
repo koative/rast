@@ -18,7 +18,8 @@
   --text-md: 1rem; /* 16 */
   --text-lg: 1.25rem; /* 20 */
 
-  --edge: 24px;
+  /** Clear of the camera when a phone lies on its side. */
+  --edge: max(24px, env(safe-area-inset-left), env(safe-area-inset-right));
   --head: 52px;
   --bar: 56px;
 
@@ -27,7 +28,7 @@
 
 @media (max-width: 720px) {
   :root {
-    --edge: 16px;
+    --edge: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
     --head: 48px;
     --bar: 50px;
   }

@@ -1,6 +1,3 @@
-/** This many photos fit side by side as slices; more become a sheet (Sheet.tsx). */
-export const SLICES = 8
-
 /** A finished file as the thread sees it. */
 export interface ThreadFile {
   key: string
