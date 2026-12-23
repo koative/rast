@@ -178,7 +178,7 @@ export function legalPages(shop: Shop): LegalPage[] {
           p: [
             'The licence holds a purchase number, how many people it is for and when it was bought. It does not hold your name or email address. It is kept in this browser.',
             'About once a month, while you are online, the app sends the purchase number to our licence server to see whether the purchase was refunded. If you ask for a lost licence, the server gets the email address you type in. If you withdraw from a purchase, it gets what you fill in, and passes it to us by email.',
-            'The licence server looks purchases up at Stripe and keeps no database of its own. Cloudflare runs it and delivers its emails. Like any server, it sees the internet address of the device that calls it.',
+            'The licence server looks purchases up at Stripe and keeps no database of its own. Cloudflare runs it, and Resend delivers its emails. Like any server, it sees the internet address of the device that calls it.',
           ],
         }]),
         {

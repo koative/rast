@@ -12,21 +12,15 @@ export interface Env extends StripeEnv {
   STRIPE_WEBHOOK_SECRET: string
   LICENCE_PRIVATE_KEY: string
   KID: string
-  /** Sender of every email, on a domain set up in Cloudflare Email Sending. */
+  /** Sender of every email, on a domain set up at Resend. */
   MAIL_FROM: string
   /** Where withdrawals arrive and replies go. */
   MAIL_SELLER: string
-  EMAIL: { send(message: Mail): Promise<unknown> }
+  RESEND_KEY: string
+  /** Only tests set this. */
+  RESEND_API?: string
   LICENCE_LIMIT: Limit
   MAIL_LIMIT: Limit
-}
-
-interface Mail {
-  to: string
-  from: { email: string; name: string }
-  replyTo: string
-  subject: string
-  text: string
 }
 
 interface Limit {
@@ -51,8 +45,15 @@ function line(value: unknown, email = false): string | null {
   return email && !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(text) ? null : text
 }
 
-const send = (env: Env, to: string, replyTo: string, subject: string, text: string) =>
-  env.EMAIL.send({ to, from: { email: env.MAIL_FROM, name: NAME }, replyTo, subject, text })
+async function send(env: Env, to: string, replyTo: string, subject: string, text: string): Promise<void> {
+  const response = await fetch(`${env.RESEND_API ?? 'https://api.resend.com'}/emails`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.RESEND_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: `${NAME} <${env.MAIL_FROM}>`, to, reply_to: replyTo, subject, text }),
+  })
+  // Resend's own message can hold the address, so only the status goes on to the log.
+  if (!response.ok) throw Object.assign(new Error('Resend refused the email'), { code: `resend_${response.status}` })
+}
 
 const sign = async (env: Env, verdict: ReturnType<typeof judge>) =>
   'licence' in verdict ? signLicence(verdict.licence, env.KID, env.LICENCE_PRIVATE_KEY) : null

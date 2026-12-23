@@ -11,10 +11,9 @@
       "vars": {
         "SITE": "http://localhost:5173/",
         "KID": "sandbox1",
-        "MAIL_FROM": "",
-        "MAIL_SELLER": ""
+        "MAIL_FROM": "licence@crispcompress.com",
+        "MAIL_SELLER": "crispcompress@koative.com"
       },
-      "send_email": [{ "name": "EMAIL" }],
       // namespace_id is any number not used by another limit in the account. Counted per minute and address.
       "ratelimits": [
         { "name": "LICENCE_LIMIT", "namespace_id": "4101", "simple": { "limit": 20, "period": 60 } },
@@ -27,10 +26,9 @@
       "vars": {
         "SITE": "https://crispcompress.com/",
         "KID": "live1",
-        "MAIL_FROM": "",
-        "MAIL_SELLER": ""
+        "MAIL_FROM": "licence@crispcompress.com",
+        "MAIL_SELLER": "crispcompress@koative.com"
       },
-      "send_email": [{ "name": "EMAIL" }],
       "ratelimits": [
         { "name": "LICENCE_LIMIT", "namespace_id": "4103", "simple": { "limit": 20, "period": 60 } },
         { "name": "MAIL_LIMIT", "namespace_id": "4104", "simple": { "limit": 3, "period": 60 } }

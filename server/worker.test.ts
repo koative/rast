@@ -9,7 +9,13 @@ const pair = (await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'
 const bytes = async (format: 'raw' | 'pkcs8', key: CryptoKey) => toBase64Url(new Uint8Array(await crypto.subtle.exportKey(format, key)))
 const keys = { k1: await bytes('raw', pair.publicKey) }
 
-type Mail = Parameters<Env['EMAIL']['send']>[0]
+interface Mail {
+  from: string
+  to: string
+  reply_to: string
+  subject: string
+  text: string
+}
 let sessions: Session[] = []
 let mails: Mail[] = []
 let stripeDown = false
@@ -32,8 +38,20 @@ const stripe = Bun.serve({
     return session ? Response.json(session) : Response.json({ error: { message: 'No such session' } }, { status: 404 })
   },
 })
+/** Answers like Resend, whose errors repeat the address. */
+const resend = Bun.serve({
+  port: 0,
+  async fetch(request) {
+    if (request.headers.get('Authorization') !== 'Bearer re_test_1' || new URL(request.url).pathname !== '/emails') return new Response(null, { status: 401 })
+    const mail = (await request.json()) as Mail
+    if (mailDown) return Response.json({ message: `cannot reach ${mail.to}` }, { status: 429 })
+    mails.push(mail)
+    return Response.json({ id: 'email_1' })
+  },
+})
 afterAll(() => {
   stripe.stop(true)
+  resend.stop(true)
   errors.mockRestore()
 })
 
@@ -53,12 +71,8 @@ const env: Env = {
   KID: 'k1',
   MAIL_FROM: 'licence@app.example',
   MAIL_SELLER: 'seller@app.example',
-  EMAIL: {
-    async send(mail) {
-      if (mailDown) throw Object.assign(new Error(`cannot reach ${mail.to}`), { code: 'E_DELIVERY_FAILED' })
-      mails.push(mail)
-    },
-  },
+  RESEND_KEY: 're_test_1',
+  RESEND_API: resend.url.origin,
   LICENCE_LIMIT: limit(20),
   MAIL_LIMIT: limit(3),
 }
@@ -161,7 +175,7 @@ describe('/recover', () => {
   test('a failing email changes nothing in the answer, and the log holds no address', async () => {
     mailDown = true
     expect(await answer(await post('/recover', { email: 'anna@buyer.example' }))).toEqual({ status: 202, body: {} })
-    expect(errors.mock.calls).toEqual([['/recover', 'E_DELIVERY_FAILED']])
+    expect(errors.mock.calls).toEqual([['/recover', 'resend_429']])
   })
 
   test('is limited per email address, wherever the requests come from', async () => {
@@ -182,7 +196,7 @@ describe('/stripe-webhook', () => {
     expect(await deliver(event(), sign(event()))).toBe(200)
     expect(await deliver(event(), sign(event()))).toBe(200)
     expect(await mailed(mails[0])).toEqual([LICENCE])
-    expect(mails[0]).toMatchObject({ to: 'anna@buyer.example', replyTo: 'seller@app.example' })
+    expect(mails[0]).toMatchObject({ from: 'CrispCompress <licence@app.example>', to: 'anna@buyer.example', reply_to: 'seller@app.example' })
     expect(mails[1]).toEqual(mails[0])
   })
 
@@ -231,7 +245,7 @@ describe('/withdraw', () => {
 
   test('tells the seller, and confirms to the buyer what was sent and when', async () => {
     expect((await post('/withdraw', form)).status).toBe(200)
-    expect(mails.map((m) => [m.to, m.replyTo])).toEqual([['seller@app.example', 'anna@buyer.example'], ['anna@buyer.example', 'seller@app.example']])
+    expect(mails.map((m) => [m.to, m.reply_to])).toEqual([['seller@app.example', 'anna@buyer.example'], ['anna@buyer.example', 'seller@app.example']])
     for (const mail of mails) expect(mail.text).toMatch(/Name: Anna Buyer\nOrder: 1234-5678\nEmail: anna@buyer\.example\nReceived: \d{4}-\d\d-\d\d \d\d:\d\d UTC/)
   })
 

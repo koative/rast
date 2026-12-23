@@ -20,9 +20,9 @@ Run every command from the repository's root, in this order. Do everything in St
 1. **Stripe account.** Create it for the company and finish the business, identity and bank checks. Set a support email that somebody reads.
 2. **Managed Payments.** Stripe Dashboard → Settings → Managed Payments → activate. If Stripe says no, stop here: the rest depends on it. Choose there whether Stripe may approve refunds without asking you. Ask a tax adviser whether `TAX_CODE` in `setup.ts` is right before you go live.
 3. **Legal pages.** Fill in the seller's `address` and `email` in `shop.json` and publish: the terms, refund, contact and withdrawal pages appear with them. The app doesn't sell or limit anything yet. Then enter the terms and privacy addresses in Stripe's public business details and Checkout settings. The payment link asks buyers to accept the terms, and Stripe refuses to create it without them.
-4. **Cloudflare.** `crispcompress.com` must use Cloudflare's DNS. Subscribe to Workers Paid (from $5 a month): the free plan can't email buyers.
-5. **Email domain.** Cloudflare Dashboard → Compute → Email Service → Email Sending → Onboard Domain. **If the domain already sends email and has no DMARC record, add your own first** (`TXT _dmarc`, `v=DMARC1; p=none`). Otherwise Cloudflare adds one with `p=reject`, and other mail from the domain may start to bounce.
-6. **Addresses.** In `server/wrangler.jsonc` fill in `MAIL_FROM` (the sender, on that domain) and `MAIL_SELLER` (where withdrawals and replies go), for both `sandbox` and `live`.
+4. **Cloudflare.** `crispcompress.com` must use Cloudflare's DNS. The free plan is enough.
+5. **Emails to buyers.** [Resend](https://resend.com) sends them, free up to 100 a day and 3,000 a month. Add the domain there and copy its records into Cloudflare's DNS, unproxied. Then create an API key with sending access for that domain only.
+6. **Addresses.** `MAIL_FROM` in `server/wrangler.jsonc` is the sender, on the domain at Resend. `MAIL_SELLER` is the mailbox where withdrawals and replies go; `crispcompress@koative.com` lives in iCloud Mail.
 7. **Signing keys**, one for each. Keep an offline copy of both files. The commands print the public keys for the app.
 
    ```sh
@@ -54,11 +54,12 @@ Run every command from the repository's root, in this order. Do everything in St
    STRIPE_SETUP_KEY=rk_test_… bun server/setup.ts http://localhost:5173/ https://crispcompress-licence-sandbox.….workers.dev
    ```
 
-4. Give the Worker its secrets. The first two commands ask for the value: the server key, then the `STRIPE_WEBHOOK_SECRET` that step 3 printed.
+4. Give the Worker its secrets. The first three commands ask for the value: the server key, the `STRIPE_WEBHOOK_SECRET` that step 3 printed, then the Resend key.
 
    ```sh
    bunx wrangler secret put STRIPE_KEY --config server/wrangler.jsonc --env sandbox
    bunx wrangler secret put STRIPE_WEBHOOK_SECRET --config server/wrangler.jsonc --env sandbox
+   bunx wrangler secret put RESEND_KEY --config server/wrangler.jsonc --env sandbox
    bunx wrangler secret put LICENCE_PRIVATE_KEY --config server/wrangler.jsonc --env sandbox < ~/crispcompress-sandbox.key
    ```
 
@@ -88,6 +89,7 @@ bunx wrangler deploy --config server/wrangler.jsonc --env live
 STRIPE_SETUP_KEY=rk_live_… bun server/setup.ts https://crispcompress.com/ https://licence.crispcompress.com --live
 bunx wrangler secret put STRIPE_KEY --config server/wrangler.jsonc --env live
 bunx wrangler secret put STRIPE_WEBHOOK_SECRET --config server/wrangler.jsonc --env live
+bunx wrangler secret put RESEND_KEY --config server/wrangler.jsonc --env live
 bunx wrangler secret put LICENCE_PRIVATE_KEY --config server/wrangler.jsonc --env live < ~/crispcompress-live.key
 ```
 
