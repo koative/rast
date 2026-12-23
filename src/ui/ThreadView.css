@@ -1,0 +1,262 @@
+.thread {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ground);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+[data-pulling='true'] .thread,
+[data-pulling='true'] .ring {
+  cursor: grabbing;
+}
+
+.thread-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ring {
+  position: absolute;
+  top: 0;
+  left: -24px;
+  z-index: 2;
+  width: 48px;
+  height: 66px;
+  cursor: grab;
+  touch-action: none;
+  will-change: transform;
+  transition: opacity 0.2s;
+}
+
+/* A finger needs more to hold than the drawing shows. */
+.ring::before {
+  position: absolute;
+  inset: -14px -16px;
+  content: '';
+}
+
+.ring path,
+.ring circle {
+  fill: none;
+}
+
+.ring-case {
+  stroke: rgb(0 0 0 / 0.62);
+  stroke-width: 7;
+}
+
+.ring-ink {
+  stroke: #fff;
+  stroke-width: 3.5;
+}
+
+.ring[data-open='true'] svg {
+  opacity: 0;
+}
+
+.ring:focus {
+  outline: 0;
+}
+
+.ring:focus-visible svg {
+  outline: 3px solid var(--paper);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 7px var(--ink);
+}
+
+.ring-hint {
+  position: absolute;
+  top: 22px;
+  left: 56px;
+  padding: 7px 12px 8px;
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.lens[hidden] {
+  display: none;
+}
+
+/* The size, riding on the thread; the original's own size hangs under it while it is held. */
+.read {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  justify-items: end;
+  padding: 12px var(--edge) 11px 18px;
+  text-align: right;
+  will-change: transform;
+  transition:
+    opacity 0.2s,
+    background-color 0.12s,
+    color 0.12s;
+}
+
+.read strong {
+  font-size: 3.25rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+}
+
+.read > span {
+  max-width: 34ch;
+  margin-top: 6px;
+}
+
+.read label {
+  margin-top: 4px;
+}
+
+.read input {
+  width: 3.4em;
+  height: 28px;
+  margin-left: 4px;
+  padding: 0 0 0 7px;
+  border: 1.5px solid #8b8b87;
+  border-radius: 0;
+  background: transparent;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.read input:focus-visible {
+  outline-width: 2px;
+  outline-offset: 1px;
+}
+
+[data-past='true'] .read {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+[data-past='true'] .read input {
+  border-color: #6b6b68;
+  color-scheme: light;
+}
+
+[data-past='true'] .read input:focus-visible {
+  outline-color: var(--ink);
+}
+
+.under {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 8px var(--edge) 9px 18px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+[data-pulling='true'] .under {
+  opacity: 1;
+}
+
+.words {
+  position: absolute;
+  inset: auto 0 0;
+  pointer-events: none;
+}
+
+/* Safari scrolls the two wide rows only when they take the touch themselves. */
+.words :is(button, .tray, .totals-scroll) {
+  pointer-events: auto;
+}
+
+.words > .say {
+  margin-bottom: 14px;
+}
+
+/* While you look, the rest leaves; the bar with the files and the downloads stays where it is. */
+.thread[data-original='true'] :is(.marks, .read, .ring, .slice, .bar),
+[data-pulling='true'] :is(.bar, .start-actions, .more) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bar,
+.choice,
+.more,
+.start-actions,
+.words > .say,
+.marks,
+.slice,
+.nav {
+  transition: opacity 0.25s;
+}
+
+.app:has(.thread[data-original='true']) .nav,
+.app:has([data-pulling='true']) .nav {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .read strong {
+    font-size: 2.5rem;
+  }
+
+  .read > span {
+    max-width: 26ch;
+    font-size: 0.9375rem;
+  }
+
+  .words > .say {
+    margin-bottom: 10px;
+  }
+}
+
+/* Clear of the looks on the other side. */
+@media (max-width: 374px) {
+  .read > span {
+    max-width: 20ch;
+  }
+}
+
+/* A phone on its side: the size becomes one line. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .read {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding-block: 7px;
+  }
+
+  .read strong {
+    font-size: 1.75rem;
+  }
+
+  .read > span {
+    max-width: none;
+  }
+
+  .read > span,
+  .read label {
+    margin-top: 0;
+  }
+
+  .words > .say {
+    margin-bottom: 6px;
+  }
+}

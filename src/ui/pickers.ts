@@ -3,6 +3,9 @@ import { addFiles, notify } from '../state/session'
 
 const ACCEPT = 'image/*,.heic,.heif,.jxl,.avif'
 
+/** Phones and tablets: no files to drop, no folders to pick, no keys to press. */
+export const touchOnly = () => window.matchMedia('(hover: none) and (pointer: coarse)').matches
+
 /** Opens the native picker for images, or for a whole folder (keeps each file's relative path). */
 export function pickFiles(folder: boolean) {
   const input = document.createElement('input')
@@ -12,7 +15,12 @@ export function pickFiles(folder: boolean) {
   else input.accept = ACCEPT
   input.addEventListener('change', () => {
     if (input.files && input.files.length > 0) void ingest(fromFileList(input.files))
+    input.remove()
   })
+  input.addEventListener('cancel', () => input.remove())
+  // Safari on iPhone never reports a choice made in an input that isn't in the page.
+  input.hidden = true
+  document.body.append(input)
   input.click()
 }
 
@@ -20,7 +28,7 @@ export function ingestTransfer(dt: DataTransfer) {
   void ingest(fromDataTransfer(dt))
 }
 
-/** AI-generated sample photos (public/samples), for trying Rast without images at hand: a camera JPEG and a product PNG. */
+/** AI-generated sample photos (public/samples), for trying the app without images at hand: a camera JPEG and a product PNG. */
 const SAMPLES = ['street-cafe.jpg', 'oak-chair.png']
 
 export function loadSamples() {

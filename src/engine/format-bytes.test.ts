@@ -2,26 +2,20 @@ import { describe, expect, test } from 'bun:test'
 import { formatBytes, savings } from './format-bytes'
 
 describe('formatBytes', () => {
-  test('bytes below 1 KiB are whole bytes', () => {
-    expect(formatBytes(0)).toBe('0 B')
-    expect(formatBytes(812)).toBe('812 B')
-    expect(formatBytes(1023)).toBe('1023 B')
+  test('thousands, three digits, no empty decimals', () => {
+    const sizes: Array<[number, string]> = [[0, '0 B'], [812, '812 B'], [1_024, '1.02 KB'], [67_400, '67.4 KB'], [200_000, '200 KB'], [200_972, '201 KB'], [1_120_000, '1.12 MB'], [12_800_000, '12.8 MB'], [3e9, '3 GB']]
+    for (const [bytes, text] of sizes) expect(formatBytes(bytes)).toBe(text)
   })
 
-  test('KB with one decimal, MB and up with two', () => {
-    expect(formatBytes(1024)).toBe('1.0 KB')
-    expect(formatBytes(67 * 1024)).toBe('67.0 KB')
-    expect(formatBytes(1.12 * 1024 * 1024)).toBe('1.12 MB')
-    expect(formatBytes(3 * 1024 ** 3)).toBe('3.00 GB')
+  test('rounding up rolls over to the next unit', () => {
+    expect(formatBytes(999)).toBe('999 B')
+    expect(formatBytes(999_499)).toBe('999 KB')
+    expect(formatBytes(999_999)).toBe('1 MB')
   })
 
-  test('rounding up to 1024 of a unit rolls over to the next unit', () => {
-    expect(formatBytes(1024 * 1024 - 1)).toBe('1.00 MB')
-    expect(formatBytes(1024 ** 3 - 1)).toBe('1.00 GB')
-  })
-
-  test('negative sizes keep the sign (size deltas)', () => {
-    expect(formatBytes(-2048)).toBe('-2.0 KB')
+  test('past the last unit every digit is kept, and negative sizes keep the sign', () => {
+    expect(formatBytes(1.234e15)).toBe('1234 TB')
+    expect(formatBytes(-2_048)).toBe('-2.05 KB')
   })
 })
 

@@ -1,0 +1,30 @@
+name: CrispCompress
+description: Fails when an image could be smaller and still look the same, or compresses a folder of images.
+branding:
+  icon: eye
+  color: gray-dark
+inputs:
+  paths:
+    description: Files or folders, one per line
+    default: .
+  args:
+    description: Command line options, separated by spaces or new lines
+    default: --check
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: 1.4.2
+    - run: bun install --frozen-lockfile --production
+      shell: bash
+      working-directory: ${{ github.action_path }}
+    - run: |
+        IFS=$'\n' read -rd '' -a paths <<< "$PATHS" || true
+        read -rd '' -a args <<< "$ARGS" || true
+        bun "$ACTION/cli/crispcompress.ts" "${args[@]}" -- "${paths[@]}"
+      shell: bash
+      env:
+        ACTION: ${{ github.action_path }}
+        PATHS: ${{ inputs.paths }}
+        ARGS: ${{ inputs.args }}

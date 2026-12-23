@@ -10,6 +10,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dist-cli
+.wrangler/
 *.local
 
 # Editor directories and files
@@ -31,3 +33,6 @@ dist-ssr
 .impeccable/prompts/
 .impeccable/live/
 /assets/
+
+# Rust build output of the quality scorer (the built look.wasm is committed)
+/crates/*/target/

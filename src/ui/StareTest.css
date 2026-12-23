@@ -1,0 +1,93 @@
+/* Two versions of the same spot at actual pixels, on the neutral surround the looks are meant for. */
+.stare {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+  background: var(--ground);
+}
+
+.stare-panes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  place-items: center;
+  gap: 4px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stare-panes:active {
+  cursor: grabbing;
+}
+
+.stare-pane {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  background-repeat: no-repeat;
+  cursor: inherit;
+}
+
+[data-answered='false'] .stare-pane:hover,
+.stare-pane:focus-visible,
+.stare-pane[data-picked='true'] {
+  outline: 6px solid var(--paper);
+  outline-offset: -6px;
+}
+
+.stare-label {
+  position: absolute;
+  inset: auto auto 0 0;
+  padding: 10px 16px;
+  background: var(--ink);
+  font-weight: 650;
+}
+
+.stare-label[data-small='true'] {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.stare-bar {
+  display: flex;
+  align-items: stretch;
+  min-height: var(--bar);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--ink);
+}
+
+.stare-bar p {
+  flex: 1;
+  align-self: center;
+  padding: 10px var(--edge);
+}
+
+.stare-zoom .cap {
+  min-height: var(--bar);
+}
+
+.stare-zoom .num {
+  min-width: 76px;
+  padding: 0;
+}
+
+.stare-bar strong {
+  font-weight: 650;
+}
+
+@media (max-width: 720px) {
+  .stare-bar {
+    flex-wrap: wrap;
+  }
+
+  .stare-bar p {
+    flex-basis: 100%;
+  }
+
+  .stare-bar .go {
+    flex: 1;
+  }
+}

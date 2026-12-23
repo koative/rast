@@ -1,43 +1,35 @@
-/* Proofing booth: true-neutral graphite (zero hue) so only the photographs carry colour. */
+/*
+ * The photograph is the only colour. Everything the app says is a strip of near-black that grows out of the
+ * window's edge, like a subtitle; white is spent on the main action and on "you are past the look".
+ */
 :root {
   color-scheme: dark;
 
-  --ground: #181818;
-  --rail: #1a1a1a;
-  --raised: #202020;
-  /* Floating layers (menus, notices, panels) rise by tone and hairline only, no drop shadow. */
-  --float: #242424;
-  --hover: #222222;
-  --selected: #292929;
-  --hairline: #2c2c2c;
-  --hairline-strong: #3a3a3a;
+  --ink: #0d0d0d;
+  --ink-2: #2b2b2a;
+  --line: #3d3d3b;
+  --paper: #f6f6f4;
+  --quiet: #b9b9b5;
+  /** Neutral surround for a photo that doesn't fill the window; thread.ts draws the same one. */
+  --ground: #7a7a7a;
 
-  --ink: #ececec;
-  --ink-2: #a3a3a3;
-  --ink-3: #8a8a8a;
-
-  --accent: #19caf7;
-  --accent-hover: #4dd6f9;
-  --accent-press: #10b3dc;
-  --accent-ink: #062530;
-  --accent-soft: rgb(25 202 247 / 0.14);
-  --danger: #ff7a6b;
-
-  --font: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --text-xs: 0.8125rem; /* 13 */
+  --font: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
   --text-sm: 0.875rem; /* 14 */
-  --text-md: 0.9375rem; /* 15 */
-  --text-lg: 1rem; /* 16 */
-  --text-xl: 1.25rem; /* 20 */
+  --text-md: 1rem; /* 16 */
+  --text-lg: 1.25rem; /* 20 */
 
-  --radius-sm: 4px;
-  --radius: 6px;
-  --radius-lg: 8px;
-
-  --topbar-h: 54px;
-  --rail-w: 305px;
+  /** Clear of the camera when a phone lies on its side. */
+  --edge: max(24px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --head: 52px;
+  --bar: 56px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --fast: 150ms;
-  --med: 220ms;
+}
+
+@media (max-width: 720px) {
+  :root {
+    --edge: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --head: 48px;
+    --bar: 50px;
+  }
 }

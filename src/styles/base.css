@@ -4,30 +4,28 @@
   box-sizing: border-box;
 }
 
-html,
-body,
-#root {
-  height: 100%;
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
-  background: var(--ground);
-  color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
   font-family: var(--font);
   font-size: var(--text-md);
-  line-height: 1.4;
-  font-feature-settings: 'cv11';
+  font-stretch: 82%;
+  font-weight: 500;
+  line-height: 1.3;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  overflow: hidden;
 }
 
 button,
-input,
-select {
+input {
   font: inherit;
+  font-stretch: inherit;
   color: inherit;
 }
 
@@ -35,15 +33,43 @@ button {
   cursor: pointer;
   background: none;
   border: 0;
+  border-radius: 0;
   padding: 0;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
 }
 
 button:disabled {
   cursor: default;
 }
 
-img {
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+img,
+canvas,
+svg {
   display: block;
+}
+
+small {
+  font-size: var(--text-sm);
+}
+
+kbd {
+  font: inherit;
 }
 
 .num {
@@ -51,61 +77,30 @@ img {
 }
 
 ::selection {
-  background: var(--accent-soft);
+  background: var(--paper);
   color: var(--ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
+  outline: 3px solid var(--paper);
+  outline-offset: -6px;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #3a3a3a transparent;
-}
-
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #333;
-  border: 3px solid var(--ground);
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  scrollbar-color: var(--quiet) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
     transition-duration: 1ms !important;
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
-  }
-}
-
-/* Shared soft skeleton sweep for anything still loading. */
-@keyframes skeleton-sweep {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: 0 0;
   }
 }

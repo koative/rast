@@ -1,0 +1,115 @@
+/* In the corner of the download button, so the photos and what they save stay in view. */
+.pro {
+  inset: auto 0 0 auto;
+  width: min(540px, 100vw);
+  max-width: none;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 1px solid var(--line);
+  background: var(--ink);
+  color: var(--paper);
+  animation: pro-in 0.35s var(--ease-out);
+}
+
+.pro::backdrop {
+  background: rgb(13 13 13 / 0.45);
+}
+
+@keyframes pro-in {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+.pro-body {
+  display: grid;
+  gap: 16px;
+  padding: 26px var(--edge) calc(24px + env(safe-area-inset-bottom));
+}
+
+.pro h2 {
+  padding-right: 48px;
+  font-size: clamp(2rem, 6vw, 2.75rem);
+  font-weight: 650;
+  letter-spacing: -0.022em;
+  line-height: 1.04;
+}
+
+.pro p {
+  line-height: 1.45;
+}
+
+.pro .pro-close {
+  position: absolute;
+  top: 8px;
+  right: 0;
+  width: 56px;
+  padding: 0;
+}
+
+.pro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.pro-actions > * {
+  flex: 1 0 auto;
+  min-height: var(--bar);
+}
+
+.pro-actions .go {
+  text-decoration: none;
+}
+
+.pro-actions .cap {
+  outline: 1px solid var(--line);
+}
+
+.pro .pro-small,
+.pro-own {
+  color: var(--quiet);
+  font-size: var(--text-sm);
+}
+
+.pro-own summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--paper);
+  font-size: var(--text-md);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.pro-own form > div {
+  display: flex;
+  margin-top: 8px;
+}
+
+.pro-own input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--quiet);
+  border-radius: 0;
+  background: none;
+  color: var(--paper);
+  font-size: var(--text-md);
+}
+
+.pro-own form .cap {
+  background: var(--ink-2);
+}
+
+.pro-own [role='status']:not(:empty) {
+  margin-top: 10px;
+  color: var(--paper);
+}

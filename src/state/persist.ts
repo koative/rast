@@ -1,6 +1,8 @@
 import type { VariantSpec } from '../engine/formats'
+import type { PatchRect } from '../engine/pool'
 import type { SourceType } from '../engine/sniff'
-import type { View, VariantTier } from './types'
+import { storageName } from './settings'
+import type { View } from './types'
 
 /**
  * The session survives reloads in this browser's IndexedDB: source files, probe output and finished
@@ -10,10 +12,13 @@ import type { View, VariantTier } from './types'
 export interface SavedProbe {
   width: number
   height: number
+  /** Missing in sessions saved before resizing existed: then it is the size above. */
+  sourceWidth?: number
+  sourceHeight?: number
   hasAlpha: boolean
   displayBlob: Blob | null
   thumbBlob: Blob
-  patch: { blob: Blob; x: number; y: number; size: number }
+  patch: PatchRect
 }
 
 export interface SavedImage {
@@ -34,14 +39,15 @@ export interface SavedVariant {
   imageId: string
   key: string
   spec: VariantSpec
-  tier: VariantTier
-  /** 'queued' is stored only for tuned results, so a reload re-runs them; tiers are recreated anyway. */
+  /** 'queued' is stored only for tuned results, so a reload re-runs them; the rest are planned again anyway. */
   status: 'queued' | 'done'
+  quality: number | null
+  score: number | null
+  met: boolean
   bytes: number | null
   ms: number | null
   blob: Blob | null
   previewBlob: Blob | null
-  patchBlob: Blob | null
 }
 
 export interface SavedMeta {
@@ -49,6 +55,8 @@ export interface SavedMeta {
   selectedId: string | null
   view: View
   pinned: Record<string, string>
+  /** Taken away, but not deleted while that can be undone: gone for good when the tab closes. */
+  removed?: string[]
 }
 
 export interface SavedSession {
@@ -57,9 +65,10 @@ export interface SavedSession {
   variants: SavedVariant[]
 }
 
-// Storage names predate the rename to Rast; changing them would strand sessions already saved in browsers.
-const DB_NAME = 'rastero'
-const DB_VERSION = 1
+// Storage names predate the renames; changing them would strand sessions already saved in browsers.
+const DB_NAME = storageName('rastero')
+/** 2: results are solved for a goal and carry a score; version 1 stored them by fixed quality tier. */
+const DB_VERSION = 2
 const META_KEY = 'session'
 
 let dbPromise: Promise<IDBDatabase> | null = null
@@ -75,19 +84,64 @@ function settle<T>(request: IDBRequest<T>): Promise<T> {
 function open(): Promise<IDBDatabase> {
   if (!dbPromise) {
     const request = indexedDB.open(DB_NAME, DB_VERSION)
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = ({ oldVersion }) => {
       const db = request.result
-      db.createObjectStore('images', { keyPath: 'id' })
-      db.createObjectStore('variants', { keyPath: 'id' })
-      db.createObjectStore('meta')
+      if (oldVersion < 1) {
+        db.createObjectStore('images', { keyPath: 'id' })
+        db.createObjectStore('variants', { keyPath: 'id' })
+        db.createObjectStore('meta')
+      } else {
+        // Images, order and picks carry over; version 1 results are encoded again.
+        request.transaction!.objectStore('variants').clear()
+      }
     }
-    dbPromise = settle(request)
+    const blocked = Promise.withResolvers<never>()
+    // Another tab still runs the previous version; waiting for it to close would hold up this one.
+    request.onblocked = () => blocked.reject(new DOMException('Your last session is open in another tab. Close that tab and reload to get it back.', 'BlockedError'))
+    dbPromise = Promise.race([settle(request), blocked.promise])
+    dbPromise.then(
+      (db) => (db.onversionchange = () => db.close()),
+      () => {},
+    )
   }
   return dbPromise
 }
 
+let ownership: Promise<boolean> | undefined
+
+/**
+ * One tab keeps the session: two would overwrite each other's. The one that has the lock says so to those that ask.
+ * Without an answer it is a page on its way out, as after a reload, and the lock comes free in a moment.
+ */
+function ownsSession(): Promise<boolean> {
+  const locks = (globalThis.navigator as Navigator | undefined)?.locks as LockManager | undefined
+  if (!locks) return Promise.resolve(true)
+  return (ownership ??= new Promise((resolve) => {
+    let owns: boolean | undefined
+    const decide = (answer: boolean) => resolve((owns ??= answer))
+    const tabs = new BroadcastChannel(DB_NAME)
+    tabs.onmessage = ({ data }) => {
+      if (owns && data === 'whose') tabs.postMessage('mine')
+      // Even a page that is just being reloaded may answer: let it finish.
+      if (owns === undefined && data === 'mine') setTimeout(decide, 300, false)
+    }
+    locks
+      .request(DB_NAME, { signal: AbortSignal.timeout(5000) }, () => {
+        decide(true)
+        if (!owns) return
+        tabs.postMessage('mine')
+        // Browsers keep a page that was left for the way back, with its lock: it has to let go, and start over then.
+        window.addEventListener('pageshow', ({ persisted }) => persisted && location.reload())
+        return new Promise<void>((release) => window.addEventListener('pagehide', () => release(), { once: true }))
+      })
+      .catch(() => decide(false))
+    tabs.postMessage('whose')
+  }))
+}
+
 /** Runs one read-write transaction and resolves when it commits. */
 async function write(stores: string[], run: (tx: IDBTransaction) => void): Promise<void> {
+  if (!(await ownsSession())) throw new DOMException('Another tab keeps your images for next time. The ones in this tab are gone when you close it.', 'BlockedError')
   const db = await open()
   const { promise, resolve, reject } = Promise.withResolvers<void>()
   const tx = db.transaction(stores, 'readwrite')
@@ -130,21 +184,19 @@ export function saveMeta(meta: SavedMeta): Promise<void> {
   return write(['meta'], (tx) => tx.objectStore('meta').put(meta, META_KEY))
 }
 
-export function clearSaved(): Promise<void> {
-  return write(['images', 'variants', 'meta'], (tx) => {
-    for (const name of ['images', 'variants', 'meta']) tx.objectStore(name).clear()
-  })
-}
-
-/** The last session, or null when there is none. */
+/** The last session, or null when there is none, or when another tab has it open. */
 export async function loadSaved(): Promise<SavedSession | null> {
+  if (!(await ownsSession())) return null
   const db = await open()
   const tx = db.transaction(['images', 'variants', 'meta'], 'readonly')
-  const [images, variants, meta] = await Promise.all([
+  const [stored, variants, meta] = await Promise.all([
     settle(tx.objectStore('images').getAll()) as Promise<SavedImage[]>,
     settle(tx.objectStore('variants').getAll()) as Promise<SavedVariant[]>,
     settle(tx.objectStore('meta').get(META_KEY)) as Promise<SavedMeta | undefined>,
   ])
+  const removed = meta?.removed ?? []
+  for (const id of removed) void deleteImage(id)
+  const images = stored.filter((i) => !removed.includes(i.id))
   if (images.length === 0) return null
   const known = new Set(images.map((i) => i.id))
   // Order comes from the meta record; images it does not list (written just before a reload) go last.

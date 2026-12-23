@@ -1,0 +1,160 @@
+/* Under it the bar is one strip from edge to edge. */
+.bar:has(> .tray) {
+  background: var(--ink);
+}
+
+/* Every ready file, above the buttons: the same detail out of each, so they compare at a glance. */
+.tray {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+  padding: 10px 18px 12px var(--edge);
+  overflow-x: auto;
+  /* The chosen file comes into view with its neighbour. */
+  scroll-padding-inline: 96px;
+  scrollbar-width: none;
+  background: var(--ink);
+  touch-action: pan-x;
+  cursor: default;
+}
+
+.tray-group > p {
+  margin-bottom: 5px;
+  font-size: var(--text-sm);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.tray-group > p small {
+  color: var(--quiet);
+}
+
+.tray-group > div {
+  display: flex;
+  gap: 5px;
+}
+
+.file {
+  display: grid;
+  align-content: start;
+  width: 72px;
+  color: var(--quiet);
+  font-size: var(--text-sm);
+  line-height: 1.25;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.file b {
+  font-weight: 500;
+}
+
+.file-crop {
+  position: relative;
+  display: block;
+  height: 54px;
+  margin-bottom: 5px;
+  overflow: hidden;
+  background: var(--ink-2);
+}
+
+.file canvas {
+  display: block;
+  width: 72px;
+  height: 54px;
+  background: var(--ground);
+}
+
+.file i {
+  position: absolute;
+  inset: auto auto 0 0;
+  padding: 0 6px 1px;
+  background: var(--ink);
+  color: var(--paper);
+  font-style: normal;
+}
+
+.file svg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 20px;
+  height: 20px;
+  padding: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  stroke-width: 3;
+}
+
+.file[aria-pressed='true'] {
+  color: var(--paper);
+}
+
+.file[aria-pressed='true'] b {
+  font-weight: 650;
+}
+
+.file[aria-pressed='true'] .file-crop {
+  outline: 3px solid var(--paper);
+}
+
+/* Round the whole tile: on top of the picture it would be lost. */
+.file:focus-visible {
+  outline-offset: 2px;
+}
+
+.file:disabled {
+  color: #8b8b87;
+}
+
+@media (hover: hover) {
+  .file:hover:not(:disabled) {
+    color: var(--paper);
+  }
+
+  .file:hover:not(:disabled, [aria-pressed='true']) .file-crop {
+    outline: 2px solid var(--quiet);
+  }
+}
+
+@media (max-width: 1360px) {
+  .tray {
+    gap: 14px;
+  }
+
+  .tray-group > div {
+    gap: 3px;
+  }
+
+  .file {
+    width: 64px;
+  }
+}
+
+/* A phone on its side keeps the height for the photo: one line per file, no crops. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .tray {
+    padding-block: 6px;
+  }
+
+  .tray-group > p {
+    margin-bottom: 1px;
+    padding-left: 7px;
+  }
+
+  .file {
+    width: auto;
+    padding: 1px 7px 2px;
+  }
+
+  .file-crop {
+    display: none;
+  }
+
+  .file[aria-pressed='true'] {
+    background: var(--paper);
+    color: var(--ink);
+  }
+}

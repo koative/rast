@@ -1,0 +1,90 @@
+/* Pages without the app: pricing, terms, privacy and the rest. The sections are about.css. */
+.doc > header {
+  display: flex;
+  justify-content: space-between;
+}
+
+.doc > header .brand {
+  display: flex;
+  justify-content: start;
+  gap: 10px;
+  min-height: var(--head);
+  padding: 0 20px 0 var(--edge);
+  font-size: 1.1875rem;
+  font-weight: 650;
+}
+
+.doc > header .brand svg {
+  width: 22px;
+  height: 22px;
+}
+
+.doc > header .cap:last-child {
+  min-height: var(--head);
+  padding-right: var(--edge);
+}
+
+.doc h1 {
+  max-width: 17ch;
+  padding: clamp(48px, 9vw, 128px) var(--edge) clamp(40px, 6vw, 88px);
+  font-size: clamp(2.75rem, 7.6vw, 7rem);
+  font-weight: 650;
+  letter-spacing: -0.028em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+/* The first section is the light one here, right under the title. */
+.doc .about section:nth-of-type(odd) {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.doc .about section:nth-of-type(odd) :focus-visible {
+  outline-color: var(--ink);
+}
+
+.doc .about section:nth-of-type(even) {
+  background: none;
+  color: inherit;
+}
+
+.doc .about section:nth-of-type(even) :focus-visible {
+  outline-color: var(--paper);
+}
+
+.doc .about section:nth-of-type(odd) .go,
+.doc .about section:nth-of-type(odd) button {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.doc .about .go {
+  text-decoration: none;
+  justify-self: start;
+  min-height: var(--bar);
+  padding: 0 24px;
+}
+
+.withdraw {
+  display: grid;
+  gap: 18px;
+}
+
+.withdraw label {
+  display: grid;
+  gap: 6px;
+  font-weight: 650;
+}
+
+.withdraw input {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 2px solid currentColor;
+  border-radius: 0;
+  background: none;
+}
+
+.withdraw button {
+  justify-self: start;
+}

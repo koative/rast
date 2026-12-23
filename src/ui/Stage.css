@@ -1,31 +1,165 @@
 .stage {
-  grid-area: main;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
+  position: fixed;
+  inset: 0;
 }
 
-.stage-controls {
+/* The looks: marks on the left edge, at the height where this photo reaches each score. */
+.marks .pick {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-height: 36px;
+  padding-left: var(--edge);
+  transition:
+    transform 0.5s var(--ease-out),
+    background-color 0.15s,
+    color 0.15s,
+    opacity 0.2s;
+}
+
+[data-pulling='true'] .marks .pick[aria-pressed='false'] {
+  opacity: 0;
+}
+
+/* Several photos: a slice each, their sizes on the thread and their names under it. */
+.slice {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.slice b,
+.slice i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: var(--ink);
+  font-style: normal;
+  will-change: transform;
+}
+
+.slice b {
+  padding: 5px 9px 6px 10px;
+  font-size: 1.3125rem;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.slice i {
+  max-width: 100%;
+  padding: 5px 9px 6px 10px;
+  overflow: hidden;
+  color: var(--quiet);
+  font-size: var(--text-sm);
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  transition: opacity 0.2s;
+}
+
+.slice[data-missed='true'] b {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.slice:focus-visible {
+  outline-offset: -5px;
+  box-shadow:
+    inset 0 0 0 2px var(--ink),
+    inset 0 0 0 10px var(--ink);
+}
+
+[data-pulling='true'] .slice i {
+  opacity: 0;
+}
+
+.thread[data-mode='folder'] .say {
+  margin-bottom: 4px;
+  font-size: 2.125rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.32;
+}
+
+.thread[data-mode='folder'] .say .l > span {
+  padding-block: 0.08em 0.16em;
+}
+
+.words > .more {
+  margin-bottom: 18px;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+.trouble {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  padding: 10px 0 36px;
+  align-content: center;
+  justify-items: start;
+  gap: 14px;
+  background: var(--ground);
 }
 
-@media (max-height: 760px) {
-  .stage-controls {
-    gap: 8px;
-    padding: 4px 0 16px;
+.trouble .go {
+  margin-left: var(--edge);
+}
+
+.test {
+  position: absolute;
+  inset: 0;
+}
+
+/* Both pictures are seen whole: nothing lies over them. */
+.app:has(.test) .topbar {
+  display: none;
+}
+
+/* The one place with other colours: they are those of the map over the photo. */
+.legend {
+  display: flex;
+}
+
+.legend > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 0 var(--edge);
+}
+
+.legend i {
+  width: 120px;
+  height: 10px;
+  background: linear-gradient(90deg, transparent, rgb(255 200 0), rgb(255 0 0));
+}
+
+@media (max-width: 720px) {
+  .marks small {
+    display: none;
+  }
+
+  .thread[data-mode='folder'] .say {
+    font-size: 1.5rem;
+  }
+
+  .slice b {
+    padding: 4px 5px 5px;
+    font-size: var(--text-sm);
+  }
+
+  .slice i {
+    padding: 8px 4px;
+    writing-mode: vertical-rl;
   }
 }
 
-@media (max-width: 860px) {
-  .stage {
-    overflow-y: auto;
+@media (max-height: 500px) and (min-width: 600px) {
+  /* The looks need the whole left edge. */
+  .thread[data-mode='stage'] .say {
+    text-align: right;
   }
 
-  .stage-controls {
-    padding-bottom: 24px;
+  .thread[data-mode='stage'] .say .l > span {
+    padding-inline: 16px var(--edge);
   }
 }

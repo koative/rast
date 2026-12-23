@@ -1,0 +1,113 @@
+.output {
+  padding: 4px var(--edge) 0;
+  scroll-padding-bottom: calc(var(--bar) + 12px);
+}
+
+@media (min-width: 721px) {
+  .output {
+    width: 480px;
+  }
+}
+
+/* The way out stays in sight, on a phone under the thumb. */
+.output-done {
+  position: sticky;
+  bottom: 0;
+  width: calc(100% + 2 * var(--edge));
+  min-height: calc(var(--bar) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  margin: 20px calc(-1 * var(--edge)) 0;
+}
+
+.output-more {
+  margin-top: 18px;
+}
+
+.output-more summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
+}
+
+.output-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.output-more[open] .caret {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 720px) {
+  .output {
+    max-height: var(--room);
+  }
+}
+
+.output-section {
+  display: grid;
+  gap: 9px;
+  padding-top: 18px;
+}
+
+.output-section h2 {
+  font-size: var(--text-md);
+  font-weight: 650;
+}
+
+.output-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.output-preset {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 10px 14px 12px;
+  text-align: left;
+  white-space: normal;
+}
+
+.output-hint {
+  color: var(--quiet);
+  font-size: var(--text-sm);
+}
+
+.field[data-on='true'] {
+  border-color: var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.field[data-on='true'] span {
+  color: inherit;
+}
+
+.output-names {
+  display: flex;
+}
+
+.output-names input {
+  flex: 1;
+  text-align: left;
+}
+
+@media (max-height: 500px) and (min-width: 600px) {
+  .output {
+    width: auto;
+  }
+
+  /* Little height as it is: here it waits at the end. */
+  .output-done {
+    position: static;
+  }
+
+  .output-presets {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}

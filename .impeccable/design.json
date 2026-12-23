@@ -1,672 +1,154 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-30T06:34:05+00:00",
-  "title": "Design System: Rast",
+  "generatedAt": "2026-12-23T00:00:00+00:00",
+  "title": "Design System: CrispCompress",
   "extensions": {
     "colorMeta": {
-      "ground": {
-        "role": "neutral",
-        "displayName": "Booth Graphite",
-        "canonical": "oklch(20.9% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
-      },
-      "rail": {
-        "role": "neutral",
-        "displayName": "Rail Graphite",
-        "canonical": "oklch(21.8% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
-      },
-      "raised": {
-        "role": "neutral",
-        "displayName": "Raised Band",
-        "canonical": "oklch(24.4% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
-      },
-      "hover": {
-        "role": "neutral",
-        "displayName": "Hover Tone",
-        "canonical": "oklch(25.2% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
-      },
-      "float": {
-        "role": "neutral",
-        "displayName": "Float Tone",
-        "canonical": "oklch(26.0% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
-      },
-      "selected": {
-        "role": "neutral",
-        "displayName": "Selection Tone",
-        "canonical": "oklch(28.1% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
-      },
-      "hairline": {
-        "role": "neutral",
-        "displayName": "Hairline",
-        "canonical": "oklch(29.3% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
-      },
-      "hairline-strong": {
-        "role": "neutral",
-        "displayName": "Strong Hairline",
-        "canonical": "oklch(34.8% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
-      },
-      "hairline-hover": {
-        "role": "neutral",
-        "displayName": "Hover Hairline",
-        "canonical": "oklch(40.9% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
-      },
-      "solid": {
-        "role": "neutral",
-        "displayName": "Solid Object",
-        "canonical": "oklch(28.5% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
-      },
-      "solid-hover": {
-        "role": "neutral",
-        "displayName": "Solid Object Hover",
-        "canonical": "oklch(32.1% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
-      },
-      "proof-backing": {
-        "role": "neutral",
-        "displayName": "Proof Backing",
-        "canonical": "oklch(17.8% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
-      },
-      "checker-light": {
-        "role": "neutral",
-        "displayName": "Checkerboard Light",
-        "canonical": "oklch(28.9% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
-      },
-      "checker-dark": {
-        "role": "neutral",
-        "displayName": "Checkerboard Dark",
-        "canonical": "oklch(24.8% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
-      },
-      "handle": {
-        "role": "neutral",
-        "displayName": "Handle White",
-        "canonical": "oklch(96.7% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
-      },
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
-        "canonical": "oklch(94.3% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
+        "canonical": "#0d0d0d",
+        "purpose": "Every strip on the photo, and the page behind it"
       },
       "ink-2": {
         "role": "neutral",
         "displayName": "Ink 2",
-        "canonical": "oklch(71.5% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
+        "canonical": "#2b2b2a",
+        "purpose": "Hover of a strip"
       },
-      "ink-3": {
+      "line": {
         "role": "neutral",
-        "displayName": "Ink 3",
-        "canonical": "oklch(63.3% 0 0)",
-        "tonalRamp": [
-          "#111111",
-          "#181818",
-          "#202020",
-          "#292929",
-          "#3a3a3a",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#ececec"
-        ]
+        "displayName": "Line",
+        "canonical": "#3d3d3b",
+        "purpose": "Hairline between two strips"
       },
-      "accent": {
-        "role": "primary",
-        "displayName": "Process Cyan",
-        "canonical": "oklch(77.9% 0.141 222.1)",
-        "tonalRamp": [
-          "#000e14",
-          "#012934",
-          "#014759",
-          "#0f6880",
-          "#138baa",
-          "#25afd4",
-          "#59d6fc",
-          "#d8f4ff"
-        ]
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#f6f6f4",
+        "purpose": "Text on ink; the main action, the choice in force and 'past the look'"
       },
-      "accent-hover": {
-        "role": "primary",
-        "displayName": "Process Cyan Hover",
-        "canonical": "oklch(81.6% 0.125 218.3)",
-        "tonalRamp": [
-          "#000e13",
-          "#022933",
-          "#034857",
-          "#13687c",
-          "#198ba5",
-          "#06b0d2",
-          "#4fd7fa",
-          "#d6f5fe"
-        ]
+      "quiet": {
+        "role": "neutral",
+        "displayName": "Quiet",
+        "canonical": "#b9b9b5",
+        "purpose": "Second-rank text on ink"
       },
-      "accent-press": {
-        "role": "primary",
-        "displayName": "Process Cyan Press",
-        "canonical": "oklch(71.2% 0.130 222.4)",
-        "tonalRamp": [
-          "#000e14",
-          "#012934",
-          "#024759",
-          "#116880",
-          "#178aaa",
-          "#29aed4",
-          "#5bd5fc",
-          "#d8f4ff"
-        ]
-      },
-      "accent-ink": {
-        "role": "primary",
-        "displayName": "Cyan Ink",
-        "canonical": "oklch(24.8% 0.041 225.7)",
-        "tonalRamp": [
-          "#000d14",
-          "#092833",
-          "#274450",
-          "#44636f",
-          "#638390",
-          "#84a4b2",
-          "#a9cad9",
-          "#daf3fe"
-        ]
-      },
-      "accent-soft": {
-        "role": "primary",
-        "displayName": "Cyan Wash",
-        "canonical": "rgb(25 202 247 / 0.14)",
-        "tonalRamp": [
-          "#000e14",
-          "#012934",
-          "#014759",
-          "#0f6880",
-          "#138baa",
-          "#25afd4",
-          "#59d6fc",
-          "#d8f4ff"
-        ]
-      },
-      "danger": {
-        "role": "error",
-        "displayName": "Error Coral",
-        "canonical": "oklch(73.2% 0.165 28.3)",
-        "tonalRamp": [
-          "#1e0000",
-          "#4b0001",
-          "#7a0b0a",
-          "#a72720",
-          "#cd4d41",
-          "#f47061",
-          "#feaca0",
-          "#fee9e6"
-        ]
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#7a7a7a",
+        "purpose": "Neutral surround of every photograph"
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Empty-state headline only; drops to the Headline size (1.25rem) at ≤860px."
+        "purpose": "Start page and search page headlines: short sentences with a full stop."
       },
-      "headline": {
-        "displayName": "Headline",
-        "purpose": "The Rast wordmark beside the logo mark."
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "The file size riding on the thread, the largest thing in the app."
       },
-      "title": {
-        "displayName": "Title",
-        "purpose": "Proof caption and readout, quality label, inspector headings (500), empty-state lead."
+      "say": {
+        "displayName": "Say",
+        "purpose": "The one sentence under the photo."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Base UI size: buttons (500), rail names (500), strip labels, patch figures, table cells."
-      },
-      "body-sm": {
-        "displayName": "Body Small",
-        "purpose": "Menus, batch summary, notices, shortcuts, small buttons, facts row."
-      },
-      "label": {
-        "displayName": "Label",
-        "purpose": "Counts, file sizes, dimensions, menu hints and group labels, loupe captions; patch figures when a patch is ≤84px wide. Sentence case."
-      },
-      "micro": {
-        "displayName": "Micro",
-        "purpose": "Patch quality and size captions only, when a patch shrinks to ≤66px wide (container query); keeps figures whole instead of truncating. Not for general UI text."
+        "purpose": "Everything else."
       }
     },
-    "shadows": [
-      {
-        "name": "proof-hairline",
-        "value": "0 0 0 1px rgb(255 255 255 / 0.06)",
-        "purpose": "The only edge the proof and inspector proof carry."
-      },
-      {
-        "name": "solid-top-light",
-        "value": "inset 0 1px 0 rgb(255 255 255 / 0.06)",
-        "purpose": "Top edge of solid neutral buttons so they read as objects."
-      },
-      {
-        "name": "contact-knob",
-        "value": "0 2px 10px rgb(0 0 0 / 0.35)",
-        "purpose": "The draggable before/after divider knob."
-      },
-      {
-        "name": "contact-thumb",
-        "value": "0 1px 4px rgb(0 0 0 / 0.5)",
-        "purpose": "The quality slider thumb."
-      },
-      {
-        "name": "check-ring",
-        "value": "0 0 0 2px rgb(6 37 48 / 0.55)",
-        "purpose": "Separates the cyan pick badge from the patch image."
-      },
-      {
-        "name": "drag-ring",
-        "value": "inset 0 0 0 2px rgb(25 202 247 / 0.55)",
-        "purpose": "Empty state while files are dragged over it (with #1a1d1e surface tint)."
-      }
-    ],
+    "shadows": [],
     "motion": [
       {
         "name": "ease-out",
         "value": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "The single easing for every transition and animation."
+        "purpose": "The single easing; the thread itself is a spring."
       },
       {
         "name": "fast",
         "value": "150ms",
-        "purpose": "Hover/press colour, outline and opacity changes; slider thumb scale; folder caret rotation."
+        "purpose": "Strips changing tone."
       },
       {
-        "name": "med",
-        "value": "220ms",
-        "purpose": "Patch pixels landing (fade), notice rise (8px + fade), empty-state drag tint."
-      },
-      {
-        "name": "proof-reveal",
-        "value": "opacity 180ms ease-out",
-        "purpose": "Sharp proof layer fading in over its blurred-thumbnail skeleton (blur 14px, saturate 0.9) once decoded."
-      },
-      {
-        "name": "skeleton-sweep",
-        "value": "1.6s ease-out infinite",
-        "purpose": "Soft diagonal graphite sweep on pending rail thumbs and the proof wait frame."
-      },
-      {
-        "name": "progress-slide",
-        "value": "1.2s ease-out infinite",
-        "purpose": "35%-wide cyan segment on 2px progress lines; always beside text."
-      },
-      {
-        "name": "batch-progress",
-        "value": "transform 400ms ease-out; opacity 600ms ease-out",
-        "purpose": "Top-bar bottom hairline scaling with batch progress, fading when done."
-      },
-      {
-        "name": "reduced-motion",
-        "value": "1ms",
-        "purpose": "prefers-reduced-motion collapses all transitions and animations to 1ms, one iteration."
+        "name": "leave",
+        "value": "250ms",
+        "purpose": "Words leaving while you look or pull."
       }
     ],
     "breakpoints": [
       {
-        "name": "rail-narrow",
-        "value": "1280px"
-      },
-      {
-        "name": "formats-label",
-        "value": "1240px"
-      },
-      {
-        "name": "summary-short",
-        "value": "1180px"
-      },
-      {
-        "name": "inspector-hide",
-        "value": "1100px"
-      },
-      {
-        "name": "compact",
-        "value": "860px"
-      },
-      {
-        "name": "compact-stage",
-        "value": "700px (stage width): 16px proof margins, horizontal view tools"
+        "name": "tools-below",
+        "value": "1080px"
       },
       {
         "name": "phone",
-        "value": "560px"
-      },
-      {
-        "name": "short-height",
-        "value": "max-height: 760px"
+        "value": "720px"
       }
     ]
   },
   "components": [
     {
-      "name": "Primary Split Button",
-      "kind": "button",
-      "refersTo": "button-primary",
-      "description": "The one cyan exit per view: Download all with a count badge, fused to a caret menu.",
-      "html": "<div class=\"ds-split\"><button class=\"ds-btn-primary\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/></svg><span>Download all</span><span class=\"ds-count\">8</span></button><button class=\"ds-btn-primary ds-split-caret\" aria-label=\"Download options\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></button></div>",
-      "css": ".ds-split{display:inline-flex;}.ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:35px;padding:0 16px;border:0;border-radius:var(--radius, 6px);font-family:var(--font, 'Inter Variable', Inter, system-ui, sans-serif);font-size:0.9375rem;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),border-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));background:var(--accent, #19caf7);color:var(--accent-ink, #062530);}.ds-btn-primary:hover{background:var(--accent-hover, #4dd6f9);}.ds-btn-primary:active{background:var(--accent-press, #10b3dc);}.ds-btn-primary:focus-visible{outline:2px solid var(--accent, #19caf7);outline-offset:2px;}.ds-split>.ds-btn-primary:first-child{border-top-right-radius:0;border-bottom-right-radius:0;}.ds-split-caret{width:32px;padding:0;border-top-left-radius:0;border-bottom-left-radius:0;box-shadow:inset 1px 0 0 rgb(6 37 48 / 0.28);}.ds-count{min-width:22px;height:20px;padding:0 6px;border-radius:10px;background:rgb(6 37 48 / 0.16);font-size:0.8125rem;font-weight:600;line-height:20px;text-align:center;font-variant-numeric:tabular-nums;}"
-    },
-    {
-      "name": "Ghost Split Button",
-      "kind": "button",
-      "refersTo": "button-ghost",
-      "description": "Top-bar Add images: hairline-bordered, transparent, with a caret menu.",
-      "html": "<div class=\"ds-split-g\"><button class=\"ds-btn-ghost\">Add images</button><button class=\"ds-btn-ghost ds-caret-g\" aria-label=\"More ways to add\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></button></div>",
-      "css": ".ds-split-g{display:inline-flex;}.ds-btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:35px;padding:0 16px;border:0;border-radius:var(--radius, 6px);font-family:var(--font, 'Inter Variable', Inter, system-ui, sans-serif);font-size:0.9375rem;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),border-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));background:transparent;color:var(--ink, #ececec);}.ds-btn-ghost:hover{background:var(--selected, #292929);}.ds-btn-ghost:active{background:#333;}.ds-btn-ghost:focus-visible{outline:2px solid var(--accent, #19caf7);outline-offset:2px;}.ds-split-g>.ds-btn-ghost:first-child{border-top-right-radius:0;border-bottom-right-radius:0;}.ds-caret-g{width:32px;padding:0;border-left-color:transparent;border-top-left-radius:0;border-bottom-left-radius:0;}"
-    },
-    {
-      "name": "Solid Button",
-      "kind": "button",
-      "refersTo": "button-solid",
-      "description": "Neutral solid object for secondary actions: single-file Download, Choose folder, Apply to all images.",
-      "html": "<button class=\"ds-btn-solid ds-btn-sm\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/></svg><span>Download</span></button>",
-      "css": ".ds-btn-solid{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:35px;padding:0 16px;border:0;border-radius:var(--radius, 6px);font-family:var(--font, 'Inter Variable', Inter, system-ui, sans-serif);font-size:0.9375rem;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),border-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));background:#2a2a2a;color:var(--ink, #ececec);box-shadow:inset 0 1px 0 rgb(255 255 255 / 0.06);}.ds-btn-solid:hover{background:#333;}.ds-btn-solid:active{background:#262626;}.ds-btn-solid:focus-visible{outline:2px solid var(--accent, #19caf7);outline-offset:2px;}.ds-btn-sm{height:30px;gap:6px;padding:0 12px;font-size:0.875rem;}.ds-btn-sm svg{width:15px;height:15px;}"
-    },
-    {
-      "name": "View Tools Pill",
-      "kind": "nav",
-      "refersTo": "view-tools-pill",
-      "description": "Icon buttons in a rail-tone pill in the proof margin; pressed tools take the selection tone and a cyan glyph.",
-      "html": "<div class=\"ds-tools\"><button class=\"ds-icon-btn\" aria-pressed=\"true\" aria-label=\"Fit\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 3H5a2 2 0 0 0-2 2v3\"/><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\"/><path d=\"M3 16v3a2 2 0 0 0 2 2h3\"/><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"/></svg></button><button class=\"ds-icon-btn ds-tool-text\" aria-pressed=\"false\" aria-label=\"Actual pixels\">1:1</button></div>",
-      "css": ".ds-tools{display:inline-grid;gap:2px;padding:4px;border:1px solid var(--hairline, #2c2c2c);border-radius:10px;background:var(--rail, #1a1a1a);}.ds-icon-btn{display:inline-grid;place-items:center;width:32px;height:32px;border:0;border-radius:var(--radius, 6px);background:transparent;color:var(--ink-2, #a3a3a3);cursor:pointer;font-family:var(--font, 'Inter Variable', Inter, system-ui, sans-serif);transition:background-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));}.ds-icon-btn:hover{background:var(--hover, #222222);color:var(--ink, #ececec);}.ds-icon-btn[aria-pressed='true']{background:var(--selected, #292929);color:var(--accent, #19caf7);}.ds-icon-btn:focus-visible{outline:2px solid var(--accent, #19caf7);outline-offset:2px;}.ds-tool-text{font-size:0.8125rem;font-weight:600;}"
-    },
-    {
-      "name": "Menu",
+      "name": "Strip",
       "kind": "custom",
-      "refersTo": "menu",
-      "description": "Popover menu: float tone and strong hairline, no shadow; cyan check marks, Ink 3 hints.",
-      "html": "<div class=\"ds-menu\" role=\"menu\"><div class=\"ds-menu-label\">Formats</div><button class=\"ds-menu-item\" role=\"menuitemcheckbox\" aria-checked=\"true\"><span class=\"ds-check\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span>AVIF<span class=\"ds-hint\">3 tiers</span></button><button class=\"ds-menu-item\" role=\"menuitemcheckbox\" aria-checked=\"false\"><span class=\"ds-check\"></span>JPEG XL<span class=\"ds-hint\">slow</span></button><div class=\"ds-menu-sep\"></div><button class=\"ds-menu-item\" role=\"menuitem\">Save all to folder</button></div>",
-      "css": ".ds-menu{min-width:240px;padding:6px;border:1px solid var(--hairline-strong, #3a3a3a);border-radius:var(--radius-lg, 8px);background:var(--float, #242424);color:var(--ink, #ececec);font-family:var(--font, 'Inter Variable', Inter, system-ui, sans-serif);font-size:0.875rem;}.ds-menu-label{padding:8px 10px 4px;color:var(--ink-3, #8a8a8a);font-size:0.8125rem;font-weight:500;}.ds-menu-item{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:6px 10px;border:0;border-radius:var(--radius-sm, 4px);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;}.ds-menu-item:hover,.ds-menu-item:focus-visible{background:var(--selected, #292929);outline:none;}.ds-check{display:inline-grid;width:16px;color:var(--accent, #19caf7);}.ds-hint{margin-left:auto;color:var(--ink-3, #8a8a8a);font-size:0.8125rem;}.ds-menu-sep{height:1px;margin:6px 4px;background:var(--hairline, #2c2c2c);}"
+      "refersTo": "cap",
+      "description": "Near-black strip that grows out of the window's edge and says or does something.",
+      "html": "<button class=\"ds-cap\">Whole photo</button>",
+      "css": ".ds-cap{height:44px;padding:0 16px;border:0;background:#0d0d0d;color:#f6f6f4;font:500 16px 'Archivo Variable',Archivo,system-ui,sans-serif;font-stretch:82%}.ds-cap:hover{background:#2b2b2a}"
     },
     {
-      "name": "Rail Row",
-      "kind": "nav",
-      "refersTo": "rail-row",
-      "description": "Image rail row: thumb, name and size, saving in cyan; current row in the selection tone with a 2px cyan outline on its thumbnail.",
-      "html": "<ul class=\"ds-rail\"><li><button class=\"ds-rail-row\" aria-current=\"true\"><span class=\"ds-thumb\"></span><span class=\"ds-rail-text\"><span class=\"ds-rail-name\">IMG_9414.jpeg</span><span class=\"ds-rail-size\">1.87 MB</span></span><span class=\"ds-saving\">−81%</span></button></li><li><button class=\"ds-rail-row\"><span class=\"ds-thumb\"></span><span class=\"ds-rail-text\"><span class=\"ds-rail-name\">harbor-dusk.heic</span><span class=\"ds-rail-size\">382.8 KB</span></span><span class=\"ds-saving\">−51%</span></button></li></ul>",
-      "css": ".ds-rail{margin:0;padding:0;list-style:none;width:305px;background:var(--rail, #1a1a1a);font-family:var(--font, 'Inter Variable', Inter, system-ui, sans-serif);}.ds-rail li{border-bottom:1px solid #202020;}.ds-rail-row{display:grid;grid-template-columns:51px 1fr auto;align-items:center;gap:12px;width:100%;height:70px;padding:0 18px 0 22px;border:0;background:transparent;color:var(--ink, #ececec);text-align:left;cursor:pointer;transition:background-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));}.ds-rail-row:hover{background:var(--hover, #222222);}.ds-rail-row[aria-current='true']{background:var(--selected, #292929);}.ds-rail-row:focus-visible{outline:2px solid var(--accent, #19caf7);outline-offset:-2px;}.ds-rail-row[aria-current='true'] .ds-thumb{outline:2px solid var(--accent, #19caf7);outline-offset:2px;}.ds-thumb{width:51px;height:51px;border-radius:4px;background:linear-gradient(135deg,#e39a4a,#2f6f8f);}.ds-rail-text{display:grid;min-width:0;line-height:1.3;}.ds-rail-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.9375rem;font-weight:500;}.ds-rail-size{color:var(--ink-2, #a3a3a3);font-size:0.8125rem;font-variant-numeric:tabular-nums;}.ds-saving{color:var(--accent, #19caf7);font-size:0.875rem;font-weight:500;font-variant-numeric:tabular-nums;}"
-    },
-    {
-      "name": "Detail Patch",
-      "kind": "custom",
-      "refersTo": "patch",
-      "description": "1:1 detail crop with quality and size beneath; the pick gets a cyan outline, check badge and cyan figures.",
-      "html": "<div class=\"ds-patches\"><button class=\"ds-patch\" aria-pressed=\"false\"><span class=\"ds-patch-frame\"></span><span class=\"ds-patch-q\">q70</span><span class=\"ds-patch-size\">533.8 KB</span></button><button class=\"ds-patch\" aria-pressed=\"true\"><span class=\"ds-patch-frame\"><span class=\"ds-patch-check\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span></span><span class=\"ds-patch-q\">q55</span><span class=\"ds-patch-size\">371.8 KB</span></button></div>",
-      "css": ".ds-patches{display:flex;gap:10px;font-family:var(--font, 'Inter Variable', Inter, system-ui, sans-serif);}.ds-patch{container-type:inline-size;display:grid;gap:2px;width:84px;padding:0;border:0;border-radius:4px;background:transparent;text-align:left;cursor:pointer;}.ds-patch-frame{position:relative;aspect-ratio:1;border-radius:4px;background:linear-gradient(135deg,#c98a52,#3c6c83);outline:1px solid transparent;outline-offset:1px;transition:outline-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));}.ds-patch:hover .ds-patch-frame{outline-color:#4a4a4a;}.ds-patch[aria-pressed='true'] .ds-patch-frame{outline:2px solid var(--accent, #19caf7);}.ds-patch:focus-visible{outline:none;}.ds-patch:focus-visible .ds-patch-frame{outline:2px solid var(--accent, #19caf7);outline-offset:3px;}.ds-patch-check{position:absolute;top:5px;right:5px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent, #19caf7);color:var(--accent-ink, #062530);box-shadow:0 0 0 2px rgb(6 37 48 / 0.55);}.ds-patch-q,.ds-patch-size{color:var(--ink-2, #a3a3a3);font-size:0.9375rem;font-variant-numeric:tabular-nums;}.ds-patch-q{margin-top:6px;}.ds-patch[aria-pressed='true'] .ds-patch-q,.ds-patch[aria-pressed='true'] .ds-patch-size{color:var(--accent, #19caf7);}@container (max-width:66px){.ds-patch-q,.ds-patch-size{font-size:0.75rem;}}"
-    },
-    {
-      "name": "Quality Slider",
-      "kind": "input",
-      "refersTo": "slider-thumb",
-      "description": "Cyan-filled 4px track with a Handle White thumb (contact shadow), beside the Reset link that stays disabled until tuned.",
-      "html": "<div class=\"ds-quality\"><span class=\"ds-q-label\">Quality <span class=\"ds-num\">55</span></span><input class=\"ds-slider\" type=\"range\" min=\"1\" max=\"100\" value=\"55\" style=\"--fill:55%\" aria-label=\"Quality\"><button class=\"ds-link\" disabled>Reset</button></div>",
-      "css": ".ds-quality{display:flex;align-items:center;gap:28px;width:560px;color:var(--ink, #ececec);font-family:var(--font, 'Inter Variable', Inter, system-ui, sans-serif);font-size:1rem;}.ds-num{font-variant-numeric:tabular-nums;margin-left:8px;}.ds-slider{--fill:50%;flex:1;appearance:none;height:20px;background:transparent;cursor:pointer;}.ds-slider::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--accent, #19caf7) var(--fill),#3a3a3a var(--fill));}.ds-slider::-moz-range-track{height:4px;border-radius:4px;background:#3a3a3a;}.ds-slider::-moz-range-progress{height:4px;border-radius:4px;background:var(--accent, #19caf7);}.ds-slider::-webkit-slider-thumb{appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:#f4f4f4;box-shadow:0 1px 4px rgb(0 0 0 / 0.5);transition:transform 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));}.ds-slider::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#f4f4f4;box-shadow:0 1px 4px rgb(0 0 0 / 0.5);}.ds-slider:active::-webkit-slider-thumb{transform:scale(1.12);}.ds-slider:focus-visible{outline:none;}.ds-slider:focus-visible::-webkit-slider-thumb{outline:2px solid var(--accent, #19caf7);outline-offset:2px;}.ds-link{border:0;background:none;padding:0;color:var(--accent, #19caf7);font:inherit;font-size:0.9375rem;font-weight:500;cursor:pointer;}.ds-link:hover{color:var(--accent-hover, #4dd6f9);text-decoration:underline;text-underline-offset:3px;}.ds-link:disabled{color:var(--ink-3, #8a8a8a);text-decoration:none;cursor:default;}"
-    },
-    {
-      "name": "Inspector Download",
+      "name": "Main action",
       "kind": "button",
-      "refersTo": "inspector-download",
-      "description": "48px solid object: icon, verb, then the exact file name and size you get.",
-      "html": "<button class=\"ds-insp-dl\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/></svg><span>Download</span><span class=\"ds-insp-file\"><span class=\"ds-insp-name\">IMG_9414.avif</span><span class=\"ds-num2\">371.8 KB</span></span></button>",
-      "css": ".ds-insp-dl{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:10px;width:380px;height:48px;padding:0 16px;border:0;border-radius:var(--radius-lg, 8px);background:#2a2a2a;box-shadow:inset 0 1px 0 rgb(255 255 255 / 0.06);color:var(--ink, #ececec);font-family:var(--font, 'Inter Variable', Inter, system-ui, sans-serif);font-size:0.9375rem;font-weight:500;cursor:pointer;transition:background-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));}.ds-insp-dl:hover{background:#333;}.ds-insp-dl:active{background:#262626;}.ds-insp-dl:focus-visible{outline:2px solid var(--accent, #19caf7);outline-offset:2px;}.ds-insp-file{display:flex;justify-content:flex-end;gap:10px;min-width:0;color:var(--ink-2, #a3a3a3);font-size:0.875rem;font-weight:400;}.ds-insp-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.ds-num2{font-variant-numeric:tabular-nums;}"
+      "refersTo": "go",
+      "description": "The one white strip of a region.",
+      "html": "<button class=\"ds-go\">Download</button>",
+      "css": ".ds-go{height:56px;padding:0 24px;border:0;background:#f6f6f4;color:#0d0d0d;font:650 18px 'Archivo Variable',Archivo,system-ui,sans-serif;font-stretch:82%}.ds-go:hover{background:#fff;text-decoration:underline;text-underline-offset:4px}"
     },
     {
-      "name": "Brand Mark",
+      "name": "Look mark",
       "kind": "custom",
-      "refersTo": "brand-mark",
-      "description": "Pixel R in ink on a graphite tile (#2a2a2a), cells shrinking left to right on a 4×6 raster (4.3→3.4 units); 26px with the wordmark, 52px in the empty state, legible at 16px.",
-      "html": "<span class=\"ds-wordmark\"><svg width=\"26\" height=\"26\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" rx=\"8\" fill=\"#2a2a2a\"/><g fill=\"#ececec\"><rect x=\"7.1\" y=\"2.6\" width=\"4.3\" height=\"4.3\" rx=\"0.45\"/><rect x=\"11.725\" y=\"2.725\" width=\"4.05\" height=\"4.05\" rx=\"0.45\"/><rect x=\"16.375\" y=\"2.875\" width=\"3.75\" height=\"3.75\" rx=\"0.45\"/><rect x=\"7.1\" y=\"7.1\" width=\"4.3\" height=\"4.3\" rx=\"0.45\"/><rect x=\"21.05\" y=\"7.55\" width=\"3.4\" height=\"3.4\" rx=\"0.45\"/><rect x=\"7.1\" y=\"11.6\" width=\"4.3\" height=\"4.3\" rx=\"0.45\"/><rect x=\"21.05\" y=\"12.05\" width=\"3.4\" height=\"3.4\" rx=\"0.45\"/><rect x=\"7.1\" y=\"16.1\" width=\"4.3\" height=\"4.3\" rx=\"0.45\"/><rect x=\"11.725\" y=\"16.225\" width=\"4.05\" height=\"4.05\" rx=\"0.45\"/><rect x=\"16.375\" y=\"16.375\" width=\"3.75\" height=\"3.75\" rx=\"0.45\"/><rect x=\"7.1\" y=\"20.6\" width=\"4.3\" height=\"4.3\" rx=\"0.45\"/><rect x=\"16.375\" y=\"20.875\" width=\"3.75\" height=\"3.75\" rx=\"0.45\"/><rect x=\"7.1\" y=\"25.1\" width=\"4.3\" height=\"4.3\" rx=\"0.45\"/><rect x=\"21.05\" y=\"25.55\" width=\"3.4\" height=\"3.4\" rx=\"0.45\"/></g></svg><span>Rast</span></span>",
-      "css": ".ds-wordmark{display:inline-flex;align-items:center;gap:10px;color:var(--ink, #ececec);font-family:var(--font, 'Inter Variable', Inter, system-ui, sans-serif);font-size:1.25rem;font-weight:600;letter-spacing:-0.02em;}.ds-wordmark svg{flex:none;}"
+      "refersTo": "pick",
+      "description": "One of several; a filled square marks the one in force.",
+      "html": "<div class=\"ds-looks\"><button>Flickerproof</button><button aria-pressed=\"true\">Stareproof</button><button>Glanceproof</button></div>",
+      "css": ".ds-looks{display:inline-grid;gap:2px}.ds-looks button{display:flex;align-items:center;gap:8px;height:36px;padding:0 16px;border:0;background:#0d0d0d;color:#b9b9b5;font:500 16px 'Archivo Variable',Archivo,system-ui,sans-serif;font-stretch:82%}.ds-looks button::before{width:8px;height:8px;border:1.5px solid currentColor;content:''}.ds-looks [aria-pressed=true]{color:#f6f6f4;font-weight:650}.ds-looks [aria-pressed=true]::before{background:currentColor}"
     }
   ],
   "narrative": {
-    "northStar": "The Proofing Booth",
-    "overview": "Rast is a press-proof viewing booth for compressed images, not an upload form. The room is true-neutral graphite with zero hue, so the only colour on screen belongs to the photographs and to one process cyan. Every result is already measured along the proof's edge: the proof sits bare in the middle, its caption and readout ride the margin above it, and a strip of 1:1 detail patches runs underneath, led by the original's own crop as the reference every result is judged against.\n\nDensity is that of a working instrument: a 54px top bar, a ~300px rail of image rows, a large proof, and quiet 13–16px type with tabular figures for every number. Surfaces are flat planes separated by hairlines; floating layers (menus, notices, the shortcuts panel) rise by one tone step and a stronger hairline, never by a drop shadow. Motion is short and practical: things fade in where they will stay, the blurred thumbnail holds the frame while the sharp image decodes, and nothing waits on a transition.\n\nConfirmed rejections: the dashed drop box feeding a list of percentage badges; registration crosshairs or corner pointers around the proof (removed at the user's request); glow, glass and showcase effects; loud colour, emoji and cute illustration.",
+    "northStar": "A thread across the photograph",
+    "overview": "The photograph fills the window and is its only colour. One white thread hangs across it: pull it down and the file gets smaller, until it catches just before the loss shows. Everything the app says is a near-black strip growing out of the edge.",
     "keyCharacteristics": [
-      "Zero-hue graphite ground (#181818 family); photographs and one cyan are the only colour.",
-      "The proof is a bare image on a 1px 6% white hairline; transparent images sit on a checkerboard.",
-      "Readouts live in the margins around the proof; results land in place without layout jumps.",
-      "Flat planes, tone-and-hairline elevation, no drop shadows on floating layers.",
-      "Inter Variable with `cv11`; tabular figures for every size, dimension, count and quality.",
-      "A pixel-R brand mark whose cells shrink left to right, in ink on a graphite tile: the brand is neutral, so cyan only ever means act, picked or saved."
+      "The photograph is the interface and the only colour",
+      "Height of the thread is file size, half the file per stop",
+      "The thread rests only on finished, measured files",
+      "Near-black strips from the window's edge, like subtitles",
+      "One narrow typeface, square corners, no shadows"
     ],
     "rules": [
       {
-        "name": "The Photographs Own the Colour Rule",
-        "body": "Every surface, border and text colour is zero-chroma graphite. If a new element needs a hue that is not Process Cyan or Error Coral, it does not get one.",
+        "name": "The Only Colour Rule",
+        "body": "The photograph is the only colour on the screen; its surround is neutral mid-grey.",
         "section": "colors"
       },
       {
-        "name": "The One Cyan Rule",
-        "body": "Cyan marks exactly four things: the brand, the primary action, what is picked or focused, and bytes saved. A secondary action (download one file, choose a folder, apply to all) is a solid graphite object, never cyan.",
+        "name": "The White Is Spent Rule",
+        "body": "A strip turns white only for the main action, the choice in force, or a file past the look.",
         "section": "colors"
       },
       {
-        "name": "The Spelled-Out State Rule",
-        "body": "State is never colour alone: picked patches also carry a check badge and outline, the current rail image carries an outline on its thumbnail, errors carry text, progress lines always sit beside words.",
+        "name": "Never Tone Alone",
+        "body": "What tone says is also said by words, a check or a filled square.",
         "section": "colors"
-      },
-      {
-        "name": "The Tabular Figures Rule",
-        "body": "Every byte size, dimension, quality value, percentage and count is set in tabular numerals so columns of results line up and do not jitter as encodes stream in.",
-        "section": "typography"
-      },
-      {
-        "name": "The Quiet Weight Rule",
-        "body": "UI text is 400 or 500. Weight 600 is reserved for the wordmark, the empty-state headline, count badges and the \"1:1\" tool label.",
-        "section": "typography"
-      },
-      {
-        "name": "The Margins Readout Rule",
-        "body": "Names, sizes, formats and qualities sit in the margins around the proof, never printed over the image. The loupe, an on-demand tool, is the only thing seated inside the proof, in its bottom-right corner.",
-        "section": "layout"
-      },
-      {
-        "name": "The No-Jump Rule",
-        "body": "Results land in place: patches hold a square frame with a progress line until their pixels arrive, rail thumbs and the proof hold a skeleton, and figures never reflow the strip.",
-        "section": "layout"
-      },
-      {
-        "name": "The Tone-and-Hairline Rule",
-        "body": "Anything that floats rises by one tone step and a hairline. Drop shadows are not part of the booth.",
-        "section": "elevation"
-      },
-      {
-        "name": "The Grab Exception",
-        "body": "Only objects the hand grabs (the divider knob, the slider thumb) carry a small contact shadow.",
-        "section": "elevation"
-      },
-      {
-        "name": "The Bare Proof Rule",
-        "body": "The proof is the image, a 2px corner and a 6% white hairline, on a checkerboard if it has alpha. No frames, corner marks, crosshairs, captions over the image, or dashed boxes.",
-        "section": "shapes"
       }
     ],
     "dos": [
-      "Do keep every surface, border and text colour zero-chroma graphite from the token ladder; let the photographs carry the colour.",
-      "Do reserve Process Cyan for the one primary action, the pick/focus, and bytes saved; the brand mark stays graphite and ink.",
-      "Do make secondary actions solid graphite objects (#2a2a2a with a 6% top light), labelled with a verb.",
-      "Do raise floating layers by the float tone and a strong hairline with 8px corners.",
-      "Do set every figure in tabular numerals and keep UI text at 400/500.",
-      "Do place names and measurements in the margins around the proof and let results land in place behind skeletons or progress lines.",
-      "Do show transparent images on the checkerboard and give the proof only its 1px 6% white hairline.",
-      "Do pair every colour-coded state with text or a shape (check badge, outline, words).",
-      "Do keep transitions at 150ms or 220ms on the `cubic-bezier(0.16, 1, 0.3, 1)` ease-out, and collapse them under reduced motion."
+      "Let a strip grow out of the window's edge.",
+      "Say it in one sentence."
     ],
     "donts": [
-      "Don't put registration crosshairs, corner pointers or frames around the proof.",
-      "Don't build a dashed drop box or a list of percentage badges as the entry point.",
-      "Don't give menus, notices or panels drop shadows, glow or glass blur.",
-      "Don't introduce a second accent hue or use cyan on a secondary download.",
-      "Don't print readouts over the image or truncate figures to fit; let the strip scroll with an edge fade.",
-      "Don't use uppercase-tracked eyebrows, emoji or decorative illustration."
+      "Float a panel in the middle of the photo.",
+      "Introduce a colour, a gradient, a shadow or a round corner.",
+      "Show a size that isn't a finished file's."
     ]
   }
 }

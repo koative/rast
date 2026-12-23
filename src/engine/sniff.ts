@@ -50,6 +50,42 @@ export function sniff(head: Uint8Array): SourceType | null {
   return sniffFtyp(head)
 }
 
+/** GIF frames up to the second one: that settles it. */
+function hasTwoFrames(gif: Uint8Array): boolean {
+  const table = (flags: number) => (flags & 0x80 ? 3 * 2 ** ((flags & 7) + 1) : 0)
+  /** Data comes in blocks that each start with their length; an empty one ends them. */
+  const skipBlocks = (at: number) => {
+    while (at < gif.length && gif[at] > 0) at += gif[at] + 1
+    return at + 1
+  }
+  let frames = 0
+  for (let at = 13 + table(gif[10]); at < gif.length; ) {
+    if (gif[at] === 0x21) at = skipBlocks(at + 2)
+    else if (gif[at] === 0x2c && ++frames < 2) at = skipBlocks(at + 11 + table(gif[at + 9]))
+    else break
+  }
+  return frames > 1
+}
+
+/** Whether an image moves. Encoding it would keep one frame and lose the rest. */
+export function isAnimated(bytes: Uint8Array, type: SourceType): boolean {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  if (type === 'gif') return hasTwoFrames(bytes)
+  if (type === 'avif') return ascii(bytes, 8, 4) === 'avis'
+  if (type === 'png') {
+    for (let at = 8; at + 12 <= bytes.length; at += 12 + view.getUint32(at)) {
+      const chunk = ascii(bytes, at + 4, 4)
+      if (chunk === 'acTL') return true
+      if (chunk === 'IDAT') return false
+    }
+  }
+  if (type === 'webp') {
+    // The flag in the extended header.
+    return ascii(bytes, 12, 4) === 'VP8X' && (bytes[20] & 2) !== 0
+  }
+  return false
+}
+
 export async function sniffFile(file: Blob): Promise<SourceType | null> {
   const head = new Uint8Array(await file.slice(0, SNIFF_BYTES).arrayBuffer())
   return sniff(head)

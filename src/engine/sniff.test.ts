@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { sniff, sniffFile } from './sniff'
+import { isAnimated, sniff, sniffFile } from './sniff'
 
 const bytes = (...parts: Array<string | number[]>) =>
   new Uint8Array(parts.flatMap((p) => (typeof p === 'string' ? [...p].map((c) => c.charCodeAt(0)) : p)))
@@ -64,5 +64,35 @@ describe('sniff', () => {
   test('sniffFile reads the head of a blob', async () => {
     expect(await sniffFile(new Blob([ftyp('heic', 'mif1', 'heic'), new Uint8Array(1000)]))).toBe('heic')
     expect(await sniffFile(new Blob(['not an image']))).toBeNull()
+  })
+})
+
+describe('isAnimated', () => {
+  const frame = [0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x44, 1, 0]
+  const gif = (...frames: number[][]) => bytes('GIF89a', [1, 0, 1, 0, 0x80, 0, 0], [0, 0, 0, 255, 255, 255], ...frames, [0x3b])
+  const control = [0x21, 0xf9, 4, 0, 10, 0, 0, 0]
+
+  test('a GIF with a second frame, whatever stands between them', () => {
+    expect(isAnimated(gif(control, frame), 'gif')).toBe(false)
+    expect(isAnimated(gif(control, frame, control, frame), 'gif')).toBe(true)
+    // A comment that holds the byte a frame starts with.
+    expect(isAnimated(gif([0x21, 0xfe, 3, 0x2c, 0x2c, 0x2c, 0], frame), 'gif')).toBe(false)
+  })
+
+  test('PNG, WebP and AVIF say it near the start', () => {
+    const png = (...chunks: string[]) => bytes([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], ...chunks.flatMap((name) => [[0, 0, 0, 1], name, [0], [0, 0, 0, 0]]))
+    expect(isAnimated(png('IHDR', 'acTL', 'IDAT'), 'png')).toBe(true)
+    expect(isAnimated(png('IHDR', 'IDAT', 'acTL'), 'png')).toBe(false)
+    const webp = (flags: number) => bytes('RIFF', [0, 0, 0, 0], 'WEBPVP8X', [10, 0, 0, 0, flags, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+    expect(isAnimated(webp(0x12), 'webp')).toBe(true)
+    expect(isAnimated(webp(0x10), 'webp')).toBe(false)
+    expect(isAnimated(ftyp('avis', 'msf1'), 'avif')).toBe(true)
+    expect(isAnimated(ftyp('avif', 'mif1'), 'avif')).toBe(false)
+  })
+
+  test('cut-off files end the search', () => {
+    const whole = gif(control, frame, control, frame)
+    for (let end = 0; end < whole.length; end++) expect(typeof isAnimated(whole.subarray(0, end), 'gif')).toBe('boolean')
+    expect(isAnimated(new Uint8Array(3), 'png')).toBe(false)
   })
 })

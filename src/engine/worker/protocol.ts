@@ -1,9 +1,9 @@
-import type { VariantSpec } from '../formats'
+import type { Resize, VariantSpec } from '../formats'
 
-/** Edge of the square 1:1 detail crop in source pixels (clamped to the image's smaller dimension). */
+/** Edge of the square 1:1 detail crop in output pixels (clamped to the image's smaller dimension). */
 export const PATCH_SIZE = 192
 
-/** Square region in source pixel coordinates. */
+/** Square region in output pixel coordinates (after resizing). */
 export interface PatchRect {
   x: number
   y: number
@@ -11,15 +11,21 @@ export interface PatchRect {
 }
 
 export interface ProbeResult {
+  /** Output size: after `resize`. */
   width: number
   height: number
+  sourceWidth: number
+  sourceHeight: number
   hasAlpha: boolean
-  /** Set only when the browser could not decode the source natively (wasm fallback, e.g. HEIC on Chrome): a PNG for <img>. */
+  /**
+   * A PNG for <img> when the source itself won't do: the browser can't show it (HEIC on Chrome), or it was resized and
+   * the browser's own scaling would look different from the reference the results are measured against.
+   */
   displayBlob: Blob | null
-  /** Always set: small list-row preview, longest edge ≤ 256 px; JPEG, or PNG when the image has alpha. */
+  /** Always set: small preview, longest edge ≤ 512 px; JPEG, or PNG when the image has alpha. */
   thumbBlob: Blob
-  /** Deterministic detail crop of the ORIGINAL (same rect for every variant of this image), lossless PNG. */
-  patch: PatchRect & { blob: Blob }
+  /** The busiest detail, where compression shows first. */
+  patch: PatchRect
 }
 
 export interface EncodeResult {
@@ -27,18 +33,41 @@ export interface EncodeResult {
   bytes: number
   width: number
   height: number
-  /** Encode time in the worker (excludes source decode, preview and patch generation). */
+  /** The encoder quality found or used; null for lossless png. */
+  quality: number | null
+  /** SSIMULACRA2 of this exact file against the reference pixels; 100 = identical. */
+  score: number
+  /** Whether this file reaches its goal. When false it is the closest attempt. */
+  met: boolean
+  /** Encode time of this file in the worker (excludes the search, source decode, scoring and previews). */
   ms: number
   /** Set when the browser cannot decode the output natively (jxl on most browsers): wasm-decoded PNG showing the true artifacts. */
   previewBlob: Blob | null
-  /** ProbeResult.patch's rect cropped from the DECODED output, lossless PNG. */
-  patchBlob: Blob
+}
+
+/** Heat map of where a result differs from the reference: transparent where same, hot where visible. Small; scale it up. */
+export interface DiffResult {
+  width: number
+  height: number
+  blob: Blob
+}
+
+interface PixelRequest {
+  id: number
+  imageId: string
+  source: Blob
+  resize: Resize
 }
 
 export type WorkerRequest =
-  | { id: number; kind: 'probe'; imageId: string; source: Blob }
-  | { id: number; kind: 'encode'; imageId: string; source: Blob; spec: VariantSpec }
+  | (PixelRequest & { kind: 'probe' })
+  | (PixelRequest & { kind: 'encode'; spec: VariantSpec })
+  | (PixelRequest & { kind: 'diff'; encoded: Blob })
+  /** Stops the running job `id` before its next encode; the job then answers with an AbortError. */
+  | { id: number; kind: 'cancel' }
+
+export type WorkerResult = ProbeResult | EncodeResult | DiffResult
 
 export type WorkerResponse =
-  | { id: number; ok: true; result: ProbeResult | EncodeResult }
+  | { id: number; ok: true; result: WorkerResult }
   | { id: number; ok: false; error: { name: string; message: string } }

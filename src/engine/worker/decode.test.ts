@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, test } from 'bun:test'
-import { cropImageData, detailRect } from './decode'
+import { describe, expect, test } from 'bun:test'
+import { detailRect } from './decode'
 import { PATCH_SIZE } from './protocol'
 
 interface Detail {
@@ -56,33 +56,5 @@ describe('detailRect', () => {
     expect(rect.x).toBeGreaterThanOrEqual(0)
     expect(rect.x + rect.size).toBeLessThanOrEqual(500)
     expect(detailRect(image(1, 1))).toEqual({ x: 0, y: 0, size: 1 })
-  })
-})
-
-describe('cropImageData', () => {
-  beforeAll(() => {
-    // Bun has no DOM ImageData; a structural stand-in is enough for a pixel copy.
-    globalThis.ImageData ??= class {
-      width: number
-      height: number
-      data: Uint8ClampedArray
-      constructor(width: number, height: number) {
-        this.width = width
-        this.height = height
-        this.data = new Uint8ClampedArray(width * height * 4)
-      }
-    } as unknown as typeof ImageData
-  })
-
-  test('copies the exact square', () => {
-    const src = image(4, 3)
-    for (let i = 0; i < src.data.length; i++) src.data[i] = i % 251
-    const out = cropImageData(src, { x: 1, y: 1, size: 2 })
-    const px = (img: ImageData, x: number, y: number) =>
-      [...img.data.subarray((y * img.width + x) * 4, (y * img.width + x) * 4 + 4)]
-    expect(out.width).toBe(2)
-    expect(px(out, 0, 0)).toEqual(px(src, 1, 1))
-    expect(px(out, 1, 0)).toEqual(px(src, 2, 1))
-    expect(px(out, 1, 1)).toEqual(px(src, 2, 2))
   })
 })

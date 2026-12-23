@@ -1,37 +1,14 @@
-import type { ImageEntry, Variant } from '../state/types'
+import { getFormat, type FormatId } from '../engine/formats'
+import type { ImageEntry } from '../state/types'
 
-/** Savings as the proof prints them: '−93%' smaller, '+12%' bigger, '0%'. */
-export function formatSaving(fraction: number): string {
-  const pct = Math.round(fraction * 100)
-  if (pct === 0) return '0%'
-  return pct > 0 ? `−${pct}%` : `+${-pct}%`
+export const formatName = (format: FormatId) => getFormat(format).label
+
+/** '1606 × 1062', and what became of it: '1606 × 1062 to 1600 × 1058'. */
+export function dimensions({ width, height, sourceWidth, sourceHeight }: ImageEntry): string | null {
+  if (width === null) return null
+  const now = `${width} × ${height}`
+  return sourceWidth === null || sourceWidth === width ? now : `${sourceWidth} × ${sourceHeight} to ${now}`
 }
 
-/** Short quality caption for a result: 'q55', 'lossy', 'lossless', 'q62'. */
-export function qualityCaption(v: Variant): string {
-  if (v.spec.format === 'png') return 'lossless'
-  if (v.spec.format === 'png-lossy' && v.tier !== 'tuned') return 'lossy'
-  return `q${v.spec.quality}`
-}
-
-/** 'AVIF q55', 'PNG lossless', 'PNG lossy q75'. */
-export function variantName(v: Variant): string {
-  switch (v.spec.format) {
-    case 'png':
-      return 'PNG lossless'
-    case 'png-lossy':
-      return `PNG lossy q${v.spec.quality}`
-    case 'avif':
-      return `AVIF q${v.spec.quality}`
-    case 'webp':
-      return `WebP q${v.spec.quality}`
-    case 'jpeg':
-      return `JPEG q${v.spec.quality}`
-    case 'jxl':
-      return `JPEG XL q${v.spec.quality}`
-  }
-}
-
-export function dimensions(image: ImageEntry): string | null {
-  return image.width === null || image.height === null ? null : `${image.width} × ${image.height}`
-}
+/** A size limit as it was asked for: '200 KB', of 1000 bytes each, so that every form counts it as under. */
+export const limitText = (maxBytes: number) => `${Math.round(maxBytes / 1000)} KB`
