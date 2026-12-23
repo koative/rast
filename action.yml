@@ -1,4 +1,4 @@
-name: Stareproof
+name: CrispCompress
 description: Fails when an image could be smaller and still look the same, or compresses a folder of images.
 branding:
   icon: eye
@@ -22,7 +22,7 @@ runs:
     - run: |
         IFS=$'\n' read -rd '' -a paths <<< "$PATHS" || true
         read -rd '' -a args <<< "$ARGS" || true
-        bun "$ACTION/cli/stareproof.ts" "${args[@]}" -- "${paths[@]}"
+        bun "$ACTION/cli/crispcompress.ts" "${args[@]}" -- "${paths[@]}"
       shell: bash
       env:
         ACTION: ${{ github.action_path }}

@@ -16,11 +16,11 @@ Those who pay: agencies, freelancers, shop and content teams who deliver folders
 
 ## Product Purpose
 
-Stareproof makes the smallest copy of an image that still looks the same. You choose how closely people will look (Flickerproof, Stareproof, Glanceproof) or a file size limit; it searches every enabled format for the smallest file that passes, measured against the original, and picks the lightest. Every other ready file stays one click away, for one image or for all of them. Download one file, a ZIP or folder that keeps the tree, or a responsive set with ready-made `<picture>` code. Success: the user leaves with files they trust, without having guessed a quality number and without uploading anything.
+CrispCompress makes the smallest copy of an image that still looks the same. You choose how closely people will look (Flickerproof, Stareproof, Glanceproof) or a file size limit; it searches every enabled format for the smallest file that passes, measured against the original, and picks the lightest. Every other ready file stays one click away, for one image or for all of them. Download one file, a ZIP or folder that keeps the tree, or a responsive set with ready-made `<picture>` code. Success: the user leaves with files they trust, without having guessed a quality number and without uploading anything.
 
 ## Positioning
 
-Other compressors ask for a quality number (Squoosh, one image) or choose one for you and don't show how it came out (TinyPNG and its many followers). A quality number is not a look: the scales differ per encoder and the outcome differs per image. Stareproof compares formats at equal measured look, so size is the only thing left to compare, and it lets you test the claim blind.
+Other compressors ask for a quality number (Squoosh, one image) or choose one for you and don't show how it came out (TinyPNG and its many followers). A quality number is not a look: the scales differ per encoder and the outcome differs per image. CrispCompress compares formats at equal measured look, so size is the only thing left to compare, and it lets you test the claim blind.
 
 ## Business Model
 
@@ -51,7 +51,7 @@ Other compressors ask for a quality number (Squoosh, one image) or choose one fo
 
 ## Brand Commitments
 
-- Name: Stareproof (formerly Rast, before that Rastero). Stare all you like, you won't find the difference. The name is also the middle look and the verdict.
+- Name: CrispCompress (before that Rastero, Rast and Stareproof). It says what it does: it compresses, and the picture stays crisp. Stareproof lives on as the middle look and the verdict: stare all you like, you won't find the difference.
 - The mark is a ring on a thread: what you pull to make the file smaller.
 - The photograph is the interface and its only colour. Its surround is neutral, because surrounding colour changes how a photo is seen.
 - The thread catches just before the loss shows. That catch is the product in one gesture.

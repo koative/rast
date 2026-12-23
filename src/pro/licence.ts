@@ -1,5 +1,5 @@
 /**
- * A licence is `SP1.<key id>.<payload>.<signature>`: base64url JSON claims, signed with Ed25519 by server/. It is
+ * A licence is `CC1.<key id>.<payload>.<signature>`: base64url JSON claims, signed with Ed25519 by server/. It is
  * checked on the device, so it works offline and tells nobody. The app and the server share this file.
  */
 export interface Licence {
@@ -23,13 +23,13 @@ export const fromBase64Url = (text: string) =>
 /** The claims of a licence signed by one of `keys` (key id → base64url public key), or null for anything else. */
 export async function verifyLicence(token: string, keys: Record<string, string>): Promise<Licence | null> {
   const [version, kid, payload, signature, ...rest] = token.trim().split('.')
-  if (version !== 'SP1' || !signature || rest.length > 0 || !Object.hasOwn(keys, kid)) return null
+  if (version !== 'CC1' || !signature || rest.length > 0 || !Object.hasOwn(keys, kid)) return null
   const raw = fromBase64Url(keys[kid])
   const key = await crypto.subtle.importKey('raw', raw, 'Ed25519', false, ['verify']).catch((cause: unknown) => {
     throw new NoEd25519Error('This browser is too old to check a licence. Update it and try again.', { cause })
   })
   try {
-    const signed = new TextEncoder().encode(`SP1.${kid}.${payload}`)
+    const signed = new TextEncoder().encode(`CC1.${kid}.${payload}`)
     if (!(await crypto.subtle.verify('Ed25519', key, fromBase64Url(signature), signed))) return null
     return JSON.parse(new TextDecoder().decode(fromBase64Url(payload)))
   } catch {

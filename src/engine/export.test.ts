@@ -74,11 +74,11 @@ describe('saveToDirectory', () => {
   test('never replaces a file, whoever made it: everything goes into a new folder instead', async () => {
     const other = new File(['not ours'], 'picture.html')
     const files = new Map([['picture.html', other]])
-    expect(await saveToDirectory(folder(files), entries)).toBe('stareproof')
+    expect(await saveToDirectory(folder(files), entries)).toBe('crispcompress')
     expect(files.get('picture.html')).toBe(other)
-    expect(await files.get('stareproof/shots/photo.jpg')!.text()).toBe('small')
-    expect(await saveToDirectory(folder(files), entries)).toBe('stareproof (2)')
-    expect([...files.keys()]).toContain('stareproof (2)/picture.html')
+    expect(await files.get('crispcompress/shots/photo.jpg')!.text()).toBe('small')
+    expect(await saveToDirectory(folder(files), entries)).toBe('crispcompress (2)')
+    expect([...files.keys()]).toContain('crispcompress (2)/picture.html')
   })
 
   test('writes straight into a folder that has none of the names', async () => {

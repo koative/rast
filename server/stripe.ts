@@ -1,7 +1,7 @@
 import type { Licence } from '../src/pro/licence'
 
 /** The same id in the sandbox and live. Checked instead of the price, so a new price never breaks old purchases. */
-export const PRODUCT = 'stareproof_pro'
+export const PRODUCT = 'crispcompress_pro'
 /** Pinned: a newer version may move the fields read below. */
 export const STRIPE_VERSION = '2026-12-16.endive'
 

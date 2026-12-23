@@ -70,7 +70,7 @@ const purchase = (over: Partial<Session> = {}): Session => ({
   status: 'complete',
   payment_status: 'paid',
   customer_details: { email: 'anna@buyer.example' },
-  line_items: { data: [{ quantity: 2, price: { product: 'stareproof_pro' } }] },
+  line_items: { data: [{ quantity: 2, price: { product: 'crispcompress_pro' } }] },
   payment_intent: { latest_charge: { refunded: false, disputed: false } },
   ...over,
 })

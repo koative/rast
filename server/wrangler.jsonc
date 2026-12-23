@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
-  "name": "stareproof-licence",
+  "name": "crispcompress-licence",
   "main": "worker.ts",
   "compatibility_date": "2026-12-23",
   "preview_urls": false,

@@ -28,11 +28,11 @@ describe('verifyLicence', () => {
     const [version, kid, , signature] = token.split('.')
     const payload = toBase64Url(new TextEncoder().encode(JSON.stringify({ ...LICENCE, seats: 99 })))
     expect(await verifyLicence([version, kid, payload, signature].join('.'), keys)).toBeNull()
-    expect(await verifyLicence(token.replace('SP1.k1.', 'SP1.k2.'), { ...keys, k2: ours.publicKey })).toBeNull()
+    expect(await verifyLicence(token.replace('CC1.k1.', 'CC1.k2.'), { ...keys, k2: ours.publicKey })).toBeNull()
   })
 
   test('refuses an unknown key id and anything that is not a licence', async () => {
-    for (const text of ['', 'hello', 'SP1.k1..', 'SP1.k1.!!.!!', token.slice(0, -4), `${token}.x`, token.replace('SP1.k1.', 'SP1.k9.'), token.replace('SP1.k1.', 'SP1.toString.'), token.replace('SP1', 'SP2')])
+    for (const text of ['', 'hello', 'CC1.k1..', 'CC1.k1.!!.!!', token.slice(0, -4), `${token}.x`, token.replace('CC1.k1.', 'CC1.k9.'), token.replace('CC1.k1.', 'CC1.toString.'), token.replace('CC1', 'SP2')])
       expect(await verifyLicence(text, keys)).toBeNull()
   })
 

@@ -1,6 +1,6 @@
 {
-  "name": "Stareproof",
-  "short_name": "Stareproof",
+  "name": "CrispCompress",
+  "short_name": "CrispCompress",
   "description": "The smallest copy of your image that still looks the same, made and measured on your device.",
   "start_url": "./",
   "scope": "./",

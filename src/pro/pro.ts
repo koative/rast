@@ -16,8 +16,8 @@ interface ProState {
 
 export const usePro = create<ProState>()(() => ({ licence: null, step: null, wanted: null, session: null }))
 
-const TOKEN = 'stareproof.licence'
-const CHECKED = 'stareproof.licence.checked'
+const TOKEN = 'crispcompress.licence'
+const CHECKED = 'crispcompress.licence.checked'
 const MONTH = 30 * 24 * 60 * 60 * 1000
 
 /** Whether that many images at once need a licence that isn't here. */

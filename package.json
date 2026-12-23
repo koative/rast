@@ -1,5 +1,5 @@
 {
-  "name": "stareproof",
+  "name": "crispcompress",
   "version": "1.0.0",
   "description": "Compress images to the smallest size that still looks the same. Every result is measured against the original, on your device.",
   "license": "GPL-3.0-or-later",
@@ -13,7 +13,7 @@
   "keywords": ["image-compression", "avif", "webp", "jpeg-xl", "mozjpeg", "webassembly", "pwa", "privacy", "ssimulacra2"],
   "type": "module",
   "bin": {
-    "stareproof": "dist-cli/stareproof.js"
+    "crispcompress": "dist-cli/crispcompress.js"
   },
   "files": [
     "dist-cli",
@@ -25,7 +25,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:cli": "bun build cli/stareproof.ts --target=node --packages=external --outdir=dist-cli && cp src/engine/look/look.wasm dist-cli/",
+    "build:cli": "bun build cli/crispcompress.ts --target=node --packages=external --outdir=dist-cli && cp src/engine/look/look.wasm dist-cli/",
     "lint": "oxlint",
     "prepack": "bun run build:cli",
     "preview": "vite preview",

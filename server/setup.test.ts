@@ -46,7 +46,7 @@ describe('setup', () => {
     expect(await run()).toEqual({ buyUrl: 'https://buy.example/1', webhookSecret: 'whsec_new' })
     expect(await run()).toEqual({ buyUrl: 'https://buy.example/1', webhookSecret: null })
     expect(count()).toEqual([1, 1, 1, 1])
-    expect(made.prices[0]).toMatchObject({ product: 'stareproof_pro', unit_amount: 3900, currency: 'usd' })
+    expect(made.prices[0]).toMatchObject({ product: 'crispcompress_pro', unit_amount: 3900, currency: 'usd' })
     expect(made.payment_links[0]).toMatchObject({
       'managed_payments[enabled]': 'true',
       'after_completion[redirect][url]': 'https://app.example/?session_id={CHECKOUT_SESSION_ID}',

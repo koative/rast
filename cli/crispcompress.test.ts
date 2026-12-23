@@ -19,7 +19,7 @@ function picture(width: number, height: number, alpha = 255): ImageData {
 
 let dir = ''
 const run = async (...args: string[]) => {
-  const child = Bun.spawn(['bun', join(import.meta.dir, 'stareproof.ts'), ...args], {
+  const child = Bun.spawn(['bun', join(import.meta.dir, 'crispcompress.ts'), ...args], {
     cwd: dir,
     stdout: 'pipe',
     stderr: 'pipe',
@@ -33,7 +33,7 @@ const save = async (path: string, image: ImageData) =>
   writeFile(join(dir, path), new Uint8Array(await (path.endsWith('.jpg') ? encodeJpeg(image, { quality: 100 }) : encodePng(image))))
 
 beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'stareproof-'))
+  dir = await mkdtemp(join(tmpdir(), 'crispcompress-'))
   await mkdir(join(dir, 'in/sub'), { recursive: true })
   await Promise.all([
     save('in/photo.jpg', picture(160, 120)),
@@ -150,6 +150,6 @@ test('explains wrong options', async () => {
   for (const args of [['in'], ['in', '--check', '--out', 'x'], ['in', '--check', '--format', 'bmp'], ['in', '--check', '--max-size', '0'], ['in', '--out', 'x', '--format', 'png,png8'], ['nowhere', '--check'], []]) {
     const { err, code } = await run(...args)
     expect(code).toBe(2)
-    expect(err).toContain('stareproof --help')
+    expect(err).toContain('crispcompress --help')
   }
 })

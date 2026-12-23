@@ -5,7 +5,7 @@ primary_target: "src/App.tsx"
 related_targets: ["index.html", "pages/pages.ts"]
 ---
 
-# Stareproof app surface
+# CrispCompress app surface
 
 Scope: the single-page app (`src/App.tsx` and its components) with its start page, and the search pages built from the same HTML. Mode: Operate once an image is in; the start page is Persuade.
 Audience and job: developers first, designers second. Get the smallest file nobody can tell from the original, for one image or a folder of hundreds, and leave with the files.

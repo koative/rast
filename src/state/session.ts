@@ -943,6 +943,5 @@ export async function runExport(only?: readonly string[]) {
 function zipName(images: readonly ImageEntry[]): string {
   const folders = new Set(images.map((image) => image.relativePath.split('/')[0]))
   const [first] = images
-  const root = folders.size === 1 && first.folder !== '' ? first.relativePath.split('/')[0] : NAME.toLowerCase()
-  return `${root}-compressed.zip`
+  return folders.size === 1 && first.folder !== '' ? `${first.relativePath.split('/')[0]}-compressed.zip` : `${NAME.toLowerCase()}.zip`
 }

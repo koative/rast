@@ -13,8 +13,8 @@ import { compress, Unsupported, type Compressed, type Job } from './compress.ts'
 
 const HELP = `Makes the smallest copy of each image that still looks the same.
 
-  stareproof <files or folders> --out <folder>
-  stareproof <files or folders> --check
+  crispcompress <files or folders> --out <folder>
+  crispcompress <files or folders> --check
 
   --out <folder>      where the copies go; the folder tree is kept
   --check             write nothing; fail when an image could be a third smaller or more
@@ -299,7 +299,7 @@ async function main(): Promise<number> {
   else for (const line of ['', summary, failures].filter((l, i) => i === 0 || l)) console.log(line)
   if (process.env.GITHUB_STEP_SUMMARY) {
     const lines = ordered.filter((r) => r.error || r.skipped || write || r.tooBig).flatMap((r) => describe(r, job.goal))
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Stareproof\n\n${summary}\n${failures && `\n${failures}\n`}${lines.length > 0 ? `\n\`\`\`text\n${lines.join('\n')}\n\`\`\`\n` : ''}\n`)
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### CrispCompress\n\n${summary}\n${failures && `\n${failures}\n`}${lines.length > 0 ? `\n\`\`\`text\n${lines.join('\n')}\n\`\`\`\n` : ''}\n`)
   }
   return failed > 0 || tooBig.length > 0 || missed > 0 ? 1 : 0
 }
@@ -308,7 +308,7 @@ if (isMainThread) {
   main().then(
     (code) => (process.exitCode = code),
     (error: unknown) => {
-      console.error(error instanceof UsageError ? `${error.message}\n\nstareproof --help shows every option.` : error)
+      console.error(error instanceof UsageError ? `${error.message}\n\ncrispcompress --help shows every option.` : error)
       process.exitCode = 2
     },
   )

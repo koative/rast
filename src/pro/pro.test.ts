@@ -63,7 +63,7 @@ describe('the free limit', () => {
 describe('unlock', () => {
   test('takes the emailed link as well as the licence in it', async () => {
     expect(await unlock(` https://site.example/#licence=${token}\n`)).toBe(true)
-    expect(box.get('stareproof.licence')).toBe(token)
+    expect(box.get('crispcompress.licence')).toBe(token)
   })
 
   test('refuses anything else and keeps what was there', async () => {
@@ -80,7 +80,7 @@ describe('coming back from the checkout', () => {
     expect(location.href).toBe('https://site.example/?x=2#how')
     at(`https://site.example/#licence=${token}`)
     expect(takeArrival()).toEqual({ session: null, token })
-    expect(location.href).not.toContain('SP1')
+    expect(location.href).not.toContain('CC1')
   })
 
   test('asks again while the payment settles', async () => {
@@ -98,7 +98,7 @@ describe('coming back from the checkout', () => {
 
 describe('the monthly check', () => {
   const start = async (checked: number, status: number) => {
-    box.set('stareproof.licence', token).set('stareproof.licence.checked', String(checked))
+    box.set('crispcompress.licence', token).set('crispcompress.licence.checked', String(checked))
     answers = [{ status }]
     await startPro(nothing)
     await Bun.sleep(5)
@@ -113,14 +113,14 @@ describe('the monthly check', () => {
   test('a refund ends the licence', async () => {
     await start(0, 410)
     expect(usePro.getState().licence).toBeNull()
-    expect(box.has('stareproof.licence')).toBe(false)
+    expect(box.has('crispcompress.licence')).toBe(false)
   })
 
   test('an unknown purchase or a server in trouble does not', async () => {
     for (const status of [404, 500]) {
       await start(0, status)
       expect(usePro.getState().licence).not.toBeNull()
-      expect(box.get('stareproof.licence')).toBe(token)
+      expect(box.get('crispcompress.licence')).toBe(token)
     }
   })
 })

@@ -26,8 +26,8 @@ Run every command from the repository's root, in this order. Do everything in St
 7. **Signing keys**, one for each. Keep an offline copy of both files. The commands print the public keys for the app.
 
    ```sh
-   bun server/keygen.ts sandbox1 ~/stareproof-sandbox.key
-   bun server/keygen.ts live1 ~/stareproof-live.key
+   bun server/keygen.ts sandbox1 ~/crispcompress-sandbox.key
+   bun server/keygen.ts live1 ~/crispcompress-live.key
    ```
 
 8. **Sign in to Cloudflare.**
@@ -38,7 +38,7 @@ Run every command from the repository's root, in this order. Do everything in St
 
 ### Sandbox
 
-1. Put the Worker online. The command prints its address, `https://stareproof-licence-sandbox.….workers.dev`.
+1. Put the Worker online. The command prints its address, `https://crispcompress-licence-sandbox.….workers.dev`.
 
    ```sh
    bunx wrangler deploy --config server/wrangler.jsonc --env sandbox
@@ -51,7 +51,7 @@ Run every command from the repository's root, in this order. Do everything in St
 3. Create the product, price, payment link and webhook. Running it again changes nothing.
 
    ```sh
-   STRIPE_SETUP_KEY=rk_test_… bun server/setup.ts http://localhost:5173/ https://stareproof-licence-sandbox.….workers.dev
+   STRIPE_SETUP_KEY=rk_test_… bun server/setup.ts http://localhost:5173/ https://crispcompress-licence-sandbox.….workers.dev
    ```
 
 4. Give the Worker its secrets. The first two commands ask for the value: the server key, then the `STRIPE_WEBHOOK_SECRET` that step 3 printed.
@@ -59,10 +59,10 @@ Run every command from the repository's root, in this order. Do everything in St
    ```sh
    bunx wrangler secret put STRIPE_KEY --config server/wrangler.jsonc --env sandbox
    bunx wrangler secret put STRIPE_WEBHOOK_SECRET --config server/wrangler.jsonc --env sandbox
-   bunx wrangler secret put LICENCE_PRIVATE_KEY --config server/wrangler.jsonc --env sandbox < ~/stareproof-sandbox.key
+   bunx wrangler secret put LICENCE_PRIVATE_KEY --config server/wrangler.jsonc --env sandbox < ~/crispcompress-sandbox.key
    ```
 
-5. Copy `shop.json` to `~/stareproof-sandbox.json` and put `buyUrl`, the Worker's address as `api`, and the `sandbox1` public key under `keys` into the copy. Run `SHOP_FILE=~/stareproof-sandbox.json bun run dev` and buy with these cards, any future date and any CVC:
+5. Copy `shop.json` to `~/crispcompress-sandbox.json` and put `buyUrl`, the Worker's address as `api`, and the `sandbox1` public key under `keys` into the copy. Run `SHOP_FILE=~/crispcompress-sandbox.json bun run dev` and buy with these cards, any future date and any CVC:
 
    | Card | Expect |
    |---|---|
@@ -88,7 +88,7 @@ bunx wrangler deploy --config server/wrangler.jsonc --env live
 STRIPE_SETUP_KEY=rk_live_… bun server/setup.ts https://rast.koative.com/ https://licence.koative.com --live
 bunx wrangler secret put STRIPE_KEY --config server/wrangler.jsonc --env live
 bunx wrangler secret put STRIPE_WEBHOOK_SECRET --config server/wrangler.jsonc --env live
-bunx wrangler secret put LICENCE_PRIVATE_KEY --config server/wrangler.jsonc --env live < ~/stareproof-live.key
+bunx wrangler secret put LICENCE_PRIVATE_KEY --config server/wrangler.jsonc --env live < ~/crispcompress-live.key
 ```
 
 Put the live `buyUrl`, `https://licence.koative.com` as `api` and the `live1` public key under `keys` into `shop.json` and publish. From then on Pro is for sale and the free limit counts. Buy once with a real card and refund it. Then delete both setup keys in Stripe.

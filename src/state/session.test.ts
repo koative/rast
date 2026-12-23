@@ -439,7 +439,7 @@ describe('with images', () => {
       expect(saved).toEqual([])
       finish('b', new Blob(['12']))
       await all
-      expect(saved).toEqual(['stareproof-compressed.zip'])
+      expect(saved).toEqual(['crispcompress.zip'])
       expect(useSession.getState()).toMatchObject({ exporting: null, finished: { images: 2, files: 2, before: 200_000, after: 6, folder: null } })
     })
 

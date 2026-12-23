@@ -2,7 +2,7 @@
   <img src="public/favicon.svg" width="72" height="72" alt="" />
 </p>
 
-<h1 align="center">Stareproof</h1>
+<h1 align="center">CrispCompress</h1>
 
 <p align="center">
   <strong>The smallest image that still looks the same.</strong><br />
@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="https://rast.koative.com/"><strong>Open Stareproof →</strong></a>
+  <a href="https://rast.koative.com/"><strong>Open CrispCompress →</strong></a>
 </p>
 
 ![A photo filling the window with a white thread across it, the file size on the thread and every ready file along the bottom](docs/photo.webp)
 
 "Quality 75" means nothing. Every encoder has its own scale and every photo reacts differently, so with one number some of your files are larger than they need to be while others show the damage.
 
-Stareproof turns it around. You say how closely people will look. It encodes, compares the finished file with your original using [SSIMULACRA2](https://github.com/cloudinary/ssimulacra2), a measure built on what people notice, and searches for the smallest file that passes. In AVIF, WebP, JPEG, PNG and JPEG XL, so the sizes you compare are sizes at the same look.
+CrispCompress turns it around. You say how closely people will look. It encodes, compares the finished file with your original using [SSIMULACRA2](https://github.com/cloudinary/ssimulacra2), a measure built on what people notice, and searches for the smallest file that passes. In AVIF, WebP, JPEG, PNG and JPEG XL, so the sizes you compare are sizes at the same look.
 
 | Look | Means | Score |
 |---|---|---|
@@ -42,7 +42,7 @@ The scores follow the scale the metric's authors publish. A score is a very good
 
 | Blind test | Many images | Phone |
 |---|---|---|
-| ![Blind test: the same detail twice, one of them compressed](docs/test.webp) | ![A grid of images above a table of what they would weigh in each look and format](docs/table.webp) | ![Stareproof on a phone](docs/mobile.webp) |
+| ![Blind test: the same detail twice, one of them compressed](docs/test.webp) | ![A grid of images above a table of what they would weigh in each look and format](docs/table.webp) | ![CrispCompress on a phone](docs/mobile.webp) |
 
 ## In the terminal
 
@@ -50,13 +50,13 @@ The same engine runs on Node 22+ and [Bun](https://bun.sh). From a checkout:
 
 ```sh
 bun install
-bun cli/stareproof.ts images/ --out public/img
+bun cli/crispcompress.ts images/ --out public/img
 ```
 
 | Option | |
 |---|---|
 | `--out <folder>` | Where the copies go. The folder tree is kept and originals are never overwritten. |
-| `--check` | Write nothing; exit with 1 when an image could be a third smaller or more. Files Stareproof made are recognised and pass; animations and HDR images are left out. |
+| `--check` | Write nothing; exit with 1 when an image could be a third smaller or more. Files CrispCompress made are recognised and pass; animations and HDR images are left out. |
 | `--look <look>` | `flicker`, `stare` (default) or `glance`. |
 | `--format <list>` | `avif`, `webp`, `jpeg`, `png`, `png8`, `jxl`. By default each image gets the smallest one. |
 | `--max-size <size>` | Stareproof, but never larger than a limit such as `200kb` (200,000 bytes). Where that is too little, the best-looking file that fits. Exits with 1 when an image can't be made to fit. |
@@ -149,7 +149,7 @@ licenses/     upstream licenses the npm packages don't ship
 
 The product's name lives in [`src/brand.ts`](src/brand.ts) and its address in `homepage` in `package.json`; the build puts both everywhere else.
 
-## Stareproof Pro
+## CrispCompress Pro
 
 The published app is free for downloads of up to 20 images at a time. A Pro licence takes that limit away and pays for the work on it. What is sold, by whom and where stands in [`shop.json`](shop.json); while its `buyUrl` is empty, nothing is sold and nothing is limited. The command line tool and the action never have a limit.
 
@@ -163,11 +163,11 @@ GitHub Pages can't send response headers, so the Content Security Policy ships a
 
 ## License
 
-Stareproof is free software, licensed under the [GNU General Public License v3.0 or later](LICENSE).
+CrispCompress is free software, licensed under the [GNU General Public License v3.0 or later](LICENSE).
 
 Copyright (C) 2026 Koative LLC
 
-**Why GPL:** PNG-8 uses [libimagequant](https://github.com/ImageOptim/libimagequant) (the engine behind pngquant), which is GPL-3.0-or-later, and every build that includes it is a GPL work as a whole. In practice: use, change and redeploy Stareproof freely; if you distribute it or a modified version, including by hosting it (the browser downloads the code), keep it under the GPL and publish your source.
+**Why GPL:** PNG-8 uses [libimagequant](https://github.com/ImageOptim/libimagequant) (the engine behind pngquant), which is GPL-3.0-or-later, and every build that includes it is a GPL work as a whole. In practice: use, change and redeploy CrispCompress freely; if you distribute it or a modified version, including by hosting it (the browser downloads the code), keep it under the GPL and publish your source.
 
 Everything else in the build is under permissive or GPL-compatible licenses:
 

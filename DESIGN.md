@@ -1,5 +1,5 @@
 ---
-name: Stareproof
+name: CrispCompress
 description: Your photo fills the window and a thread hangs across it. Pull the thread down and the file gets smaller; it catches just before the loss shows.
 colors:
   ink: "#0d0d0d"
@@ -37,7 +37,7 @@ typography:
     lineHeight: 1.3
 ---
 
-# Design System: Stareproof
+# Design System: CrispCompress
 
 ## Overview
 
