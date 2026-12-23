@@ -3,5 +3,9 @@
   "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
   "name": "crispcompress",
   "compatibility_date": "2026-12-23",
+  // Its own address only: a second copy under workers.dev would compete with it in search. www is sent here by a redirect rule in the zone.
+  "routes": [{ "pattern": "crispcompress.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": { "directory": "./dist", "not_found_handling": "404-page" }
 }
