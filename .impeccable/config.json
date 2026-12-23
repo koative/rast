@@ -1,3 +1,18 @@
 {
-  "buildPath": "comp"
+  "buildPath": "comp",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-23T16:24:18.969Z",
+        "reason": "Claude decided: false positive, sizes live in CSS files the HTML check does not load: h1 32-60px (Start.css), h2 34-64px (about.css), body 17-20px"
+      }
+    ]
+  }
 }
