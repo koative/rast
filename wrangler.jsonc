@@ -1,0 +1,7 @@
+// The website on Cloudflare: static files only. The licence server is a Worker of its own (server/).
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "crispcompress",
+  "compatibility_date": "2026-12-23",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+}

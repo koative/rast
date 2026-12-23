@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Vite + React + TypeScript, Bun as package manager, script runner and test runner. Image codecs are WebAssembly (jSquash: MozJPEG, libwebp, libavif, OxiPNG, libjxl; libimagequant; libheif for HEIC input) running in a Web Worker pool. The perceptual metric (SSIMULACRA2) is our own small Rust crate in `crates/look`, compiled to SIMD WebAssembly and committed, so building the app needs no Rust. Deployed as a static site on GitHub Pages; the only server code is the licence server in `server/` (a Cloudflare Worker without a database). The address is `homepage` in package.json, and canonical URLs, the sitemap and the social card follow it. License: GPL-3.0-or-later, because the bundled libimagequant (lossy PNG) is GPL; the build ships every third-party license in licenses.txt and links to its source.
+Vite + React + TypeScript, Bun as package manager, script runner and test runner. Image codecs are WebAssembly (jSquash: MozJPEG, libwebp, libavif, OxiPNG, libjxl; libimagequant; libheif for HEIC input) running in a Web Worker pool. The perceptual metric (SSIMULACRA2) is our own small Rust crate in `crates/look`, compiled to SIMD WebAssembly and committed, so building the app needs no Rust. Deployed as a static site on Cloudflare; the only server code is the licence server in `server/` (a Cloudflare Worker without a database). The address is `homepage` in package.json, and canonical URLs, the sitemap and the social card follow it. License: GPL-3.0-or-later, because the bundled libimagequant (lossy PNG) is GPL; the build ships every third-party license in licenses.txt and links to its source.
 
 ## Users
 

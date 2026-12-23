@@ -1,6 +1,6 @@
 /* Service worker: offline after first use. The build fills in VERSION and SHELL (scope-relative). */
 const VERSION = '__VERSION__'
-/** Path the app is served under (e.g. '/rast/' on GitHub Pages); other sites on the origin are left alone. */
+/** Path the app is served under (e.g. '/crispcompress/'); other sites on the origin are left alone. */
 const BASE = new URL(self.registration.scope).pathname
 const SHELL = __SHELL__
 // The 'rastero-' prefix is the product's first name; keeping it lets this worker clear the old build's caches.
@@ -11,7 +11,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(SHELL_CACHE)
-      // Past the browser's own cache: GitHub Pages lets it keep the previous page for ten minutes.
+      // Past the browser's own cache, which may still hold the previous page.
       .then((cache) => cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   )

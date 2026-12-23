@@ -1,0 +1,34 @@
+name: Test
+
+# Cloudflare runs the same checks before it publishes main (README.md, Deploy).
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - run: bun install --frozen-lockfile
+      - run: bun test
+      - run: bun run lint
+      - run: bun run build
+
+  # The action from this checkout, the way another repository would run it.
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./
+        with:
+          paths: public/samples/street-cafe.jpg
+          args: --out ${{ runner.temp }}/smaller --look glance

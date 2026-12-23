@@ -26,7 +26,7 @@ const DOCS = shopPages(SHOP)
 
 /**
  * Relative base: every URL in the build resolves against the page, so the same build works at a domain
- * root or under any path GitHub Pages gives a repository, without naming it here.
+ * root or under any path, without naming it here.
  */
 const BASE = './'
 
@@ -44,10 +44,9 @@ const WASM_PACKAGES = [
 ]
 
 /**
- * GitHub Pages cannot send response headers, so production pages carry their Content Security Policy as a
- * meta tag. connect-src is what makes "your images never leave your device" enforceable: besides the app's own
+ * Production pages carry their Content Security Policy as a meta tag, so it holds on any host. connect-src is what makes "your images never leave your device" enforceable: besides the app's own
  * origin, only Simple Analytics' cookieless page-view endpoint and, once Pro is sold, the licence server are
- * reachable. (frame-ancestors is ignored in meta tags, so it is omitted.) Dev skips it so Vite's inline HMR preamble keeps working.
+ * reachable. (frame-ancestors is ignored in meta tags, so it is in public/_headers.) Dev skips it so Vite's inline HMR preamble keeps working.
  */
 const ANALYTICS_SCRIPT = 'https://scripts.simpleanalyticscdn.com'
 const ANALYTICS_QUEUE = 'https://queue.simpleanalyticscdn.com'
@@ -225,7 +224,7 @@ function pages(): Plugin {
         for (const page of DOCS) {
           this.emitFile({ type: 'asset', fileName: `${page.slug}/index.html`, source: docPage(String(doc.source), page) })
         }
-        // GitHub Pages answers every unknown address with this file, at any depth, so its links start at the site's root.
+        // The host answers every unknown address with this file, at any depth, so its links start at the site's root.
         const lost = swap(docPage(String(doc.source), NOT_FOUND), '<base href="../"', `<base href="${new URL(SITE).pathname}"`)
         this.emitFile({ type: 'asset', fileName: '404.html', source: swap(lost, /<link rel="canonical"[^>]*>/, '') })
         delete bundle['doc.html']
@@ -383,5 +382,10 @@ export default defineConfig({
   resolve: { alias: [{ find: /^.*\/shop\.json$/, replacement: SHOP_FILE }] },
   build: { rolldownOptions: { input: ['index.html', 'doc.html'] } },
   optimizeDeps: { exclude: WASM_PACKAGES },
-  worker: { format: 'es' },
+  worker: {
+    format: 'es',
+    // Not the default name: browsers that visited before the site sent the headers in public/_headers keep that worker
+    // without them, and a page that has them refuses to run it.
+    rolldownOptions: { output: { entryFileNames: 'assets/[name]-[hash].iso.js' } },
+  },
 })

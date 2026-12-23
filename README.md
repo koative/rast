@@ -157,9 +157,9 @@ The source is free under the GPL, this part included: you may build your own cop
 
 ## Deploy
 
-A static site with relative URLs: `dist/` works at a domain root or under any path. Pull requests are tested and built; every push to `main` is also published to GitHub Pages ([`deploy.yml`](.github/workflows/deploy.yml)). To deploy a fork, set **Settings → Pages → Source** to **GitHub Actions** and change `homepage` in `package.json`.
+A static site with relative URLs: `dist/` works at a domain root or under any path. Pull requests are tested and built; Cloudflare builds every push to `main` and publishes it ([`wrangler.jsonc`](wrangler.jsonc)). To deploy a fork, change `homepage` in `package.json` and the names in `wrangler.jsonc`, then connect the repository under **Workers & Pages** with the build command `bun test && bun run lint && bun run build`.
 
-GitHub Pages can't send response headers, so the Content Security Policy ships as a `<meta>` tag added at build time. On a host that supports headers, send the same policy as a header and add `frame-ancestors`, which only works there.
+The Content Security Policy ships as a `<meta>` tag added at build time, so it holds on any host. [`public/_headers`](public/_headers) adds what only a header can do. Its two `Cross-Origin` headers let the page use threads, which halve the time a large AVIF takes; a host that can't send them works too, on one thread per image.
 
 ## License
 

@@ -1,0 +1,16 @@
+# Sent by Cloudflare. The first two together give the page threads, which halve the time a large AVIF takes.
+# credentialless, not require-corp: the visit counter's picture has no header of its own that would let it through.
+# Safari doesn't know that value and stays on one thread.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+
+# These names change with their content, but "forever" would also keep a 404 that a visitor gets in the middle of a
+# deploy. After five minutes the kept copy is still used at once and checked in the background.
+/assets/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=31536000
+
+/samples/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=31536000

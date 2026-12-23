@@ -178,7 +178,7 @@ export function legalPages(shop: Shop): LegalPage[] {
           h2: 'Visiting the site',
           p: [
             'Simple Analytics counts page views for us. It sets no cookies.',
-            'The site is hosted on GitHub Pages. Like any web host, GitHub sees the internet address of the device that loads a page.',
+            'The site is hosted by Cloudflare. Like any web host, it sees the internet address of the device that loads a page.',
           ],
         },
         ...(!shopOpen ? [] : [{
