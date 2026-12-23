@@ -6,10 +6,10 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0d0d0d" />
-    <title>%NAME%: the smallest image that still looks the same</title>
+    <title>Image compressor: smaller files, same look | %NAME%</title>
     <meta
       name="description"
-      content="Compress images to the smallest size that still looks the same. %NAME% measures every AVIF, WebP, JPEG and PNG against your original, on your device. No upload."
+      content="Free image compressor for JPG, PNG, WebP, AVIF and HEIC. Each file is checked against your original and made as small as it can be. No upload."
     />
     <link rel="canonical" href="%SITE%" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -27,19 +27,41 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "%NAME%",
-        "url": "%SITE%",
-        "description": "Compresses images to the smallest size that still looks the same, in the browser.",
-        "applicationCategory": "MultimediaApplication",
-        "operatingSystem": "Any",
-        "offers": %OFFERS%,
-        "publisher": { "@type": "Organization", "@id": "https://koative.com/#org", "name": "koative", "url": "https://koative.com/" }
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "%SITE%#site",
+            "name": "%NAME%",
+            "alternateName": "Crisp Compress",
+            "url": "%SITE%"
+          },
+          {
+            "@type": "WebApplication",
+            "name": "%NAME%",
+            "url": "%SITE%",
+            "description": "Compresses images to the smallest size that still looks the same, in the browser.",
+            "applicationCategory": "MultimediaApplication",
+            "operatingSystem": "Any",
+            "offers": %OFFERS%,
+            "publisher": { "@type": "Organization", "@id": "https://koative.com/#org", "name": "koative", "url": "https://koative.com/" }
+          }
+        ]
       }
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- The first screen as src/ui/Start.tsx draws it, so it is readable without JavaScript and nothing jumps when the app takes over. -->
+    <div id="root">
+      <main class="start">
+        <div class="thread">
+          <div class="words">
+            <h1 class="say"><span class="l"><span>The image compressor</span></span> <span class="l"><span>that stops before it&nbsp;shows.</span></span></h1>
+            <p class="more"><span class="l"><span>Makes JPG, PNG, WebP, AVIF and HEIC as small as they can be while looking the same. On your device, nothing is&nbsp;uploaded.</span></span></p>
+            <div class="start-actions"><button type="button" class="go" disabled>Choose images</button></div>
+          </div>
+        </div>
+      </main>
+    </div>
     <!-- Written part of the start page: plain HTML, hidden once images are open (about.css). Search pages replace what is between the body markers. -->
     <div class="about" id="how">
       <!--body-->
@@ -55,6 +77,39 @@
             original using SSIMULACRA2, a measure built on what people notice, and keeps the smallest one that passes.
           </p>
         </div>
+      </section>
+      <section>
+        <h2>Compress JPG, PNG, WebP, AVIF and HEIC.</h2>
+        <dl>
+          <div>
+            <dt>JPG</dt>
+            <dd>
+              Our street photo, a 910 KB JPG, comes down to 441 KB as a JPG and to 342 KB as an AVIF.
+              <a class="link" href="./jpg-to-avif/">JPG to AVIF</a>
+            </dd>
+          </div>
+          <div>
+            <dt>PNG</dt>
+            <dd>
+              Our chair, a photo saved as a 1.8 MB PNG, is 498 KB as a smaller PNG and 56 KB as a WebP.
+              <a class="link" href="./compress-png/">Compress PNG</a> or <a class="link" href="./png-to-webp/">PNG to WebP</a>
+            </dd>
+          </div>
+          <div>
+            <dt>WebP and AVIF</dt>
+            <dd>
+              Many are saved larger than they have to be. Those get smaller; the others are kept as they are.
+              <a class="link" href="./compress-webp/">Compress WebP</a> or <a class="link" href="./avif-compressor/">AVIF</a>
+            </dd>
+          </div>
+          <div>
+            <dt>HEIC</dt>
+            <dd>
+              Photos from an iPhone become files that every browser shows.
+              <a class="link" href="./heic-to-webp/">HEIC to WebP</a>
+            </dd>
+          </div>
+        </dl>
       </section>
       <section>
         <h2>Three ways to look.</h2>

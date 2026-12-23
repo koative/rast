@@ -4,9 +4,10 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
-import { isSelling, shopPages, shopProblem, type LegalPage, type Shop } from './pages/legal.ts'
+import { isSelling, NOT_FOUND, shopPages, shopProblem, type LegalPage, type Shop } from './pages/legal.ts'
 import { PAGES, type Page } from './pages/pages.ts'
 import { NAME } from './src/brand.ts'
+import { strip } from './src/ui/strip.ts'
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url))
 const PACKAGE = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
@@ -74,6 +75,23 @@ function contentSecurityPolicy(): Plugin {
   }
 }
 
+/** The one font file every page needs. */
+const LATIN_FONT = /archivo-latin-standard-normal.*\.woff2$/
+
+/** Fetches the font along with the styles. Found only through them, it came late and moved the lines it changed. */
+function fontPreload(): Plugin {
+  return {
+    name: 'font-preload',
+    apply: 'build',
+    transformIndexHtml: (_html, { bundle }) => {
+      const font = Object.keys(bundle ?? {}).find((file) => LATIN_FONT.test(file))
+      if (!font) throw new Error('font preload: the latin font is missing from the build')
+      // At the end of the head: search pages move the base of relative addresses before it.
+      return [{ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `./${font}`, crossorigin: '' }, injectTo: 'head' }]
+    },
+  }
+}
+
 const escapeHtml = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 
@@ -95,13 +113,39 @@ const FOLDER_PRICE = {
   p: [`You see what the whole folder would save before you pay anything, and download ${SHOP.free} images at a time as often as you like. Pro downloads all of them in one go: $${SHOP.price} once, no subscription.`],
 }
 
+/** A link to a search page, in the words people search for. */
+function pageLink(slug: string): string {
+  const page = PAGES.find((p) => p.slug === slug)
+  if (!page) throw new Error(`search pages: nothing at ${slug} to link to`)
+  return `<a class="link" href="./${slug}/">${escapeHtml(page.name)}</a>`
+}
+
+/** Tells search engines what this page is called and where it belongs. */
+const pageData = (page: Page, url: string) =>
+  JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebPage', '@id': url, url, name: page.title, description: page.description, isPartOf: { '@id': `${SITE}#site` } },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: NAME, item: SITE },
+          { '@type': 'ListItem', position: 2, name: page.name, item: url },
+        ],
+      },
+    ],
+  })
+
+const onStrip = (text: string) => `<span class="l"><span>${escapeHtml(strip(text))}</span></span>`
+
 function searchPage(html: string, page: Page): string {
   const url = `${SITE}${page.slug}/`
-  const body = [...page.body, ...(isSelling(SHOP) && page.slug === 'bulk-image-compressor' ? [FOLDER_PRICE] : [])]
-    .map(
-      (part) =>
-        `<section><h2>${escapeHtml(part.h2)}</h2><div>${part.p.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div></section>`,
-    )
+  const parts: Page['body'] = [...page.body, ...(isSelling(SHOP) && page.slug === 'bulk-image-compressor' ? [FOLDER_PRICE] : [])]
+  const body = parts
+    .map(({ h2, p, link }) => {
+      const more = link ? `<p>${pageLink(link)}</p>` : ''
+      return `<section><h2>${escapeHtml(h2)}</h2><div>${p.map((text) => `<p>${escapeHtml(text)}</p>`).join('')}${more}</div></section>`
+    })
     .join('\n')
   let out = swap(html, /<title>[^<]*<\/title>/, `<base href="../" /><title>${escapeHtml(page.title)} | ${NAME}</title>`)
   out = swap(out, /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/, `<meta name="description" content="${escapeHtml(page.description)}" />`)
@@ -109,11 +153,14 @@ function searchPage(html: string, page: Page): string {
   out = swap(out, `<meta property="og:url" content="${SITE}"`, `<meta property="og:url" content="${url}"`)
   out = swap(out, /<meta property="og:title" content="[^"]*"/, `<meta property="og:title" content="${escapeHtml(page.h1)}"`)
   out = swap(out, /<meta property="og:description" content="[^"]*"/, `<meta property="og:description" content="${escapeHtml(page.description)}"`)
+  out = swap(out, /(?<=<script type="application\/ld\+json">)[\s\S]*?(?=<\/script>)/, pageData(page, url))
+  out = swap(out, /(?<=<h1 class="say">)[\s\S]*?(?=<\/h1>)/, onStrip(page.h1))
+  out = swap(out, /(?<=<p class="more">)[\s\S]*?(?=<\/p>)/, onStrip(page.lead))
   out = swap(out, /<!--body-->[\s\S]*<!--\/body-->/, body)
   return swap(
     out,
     '<div id="root">',
-    `<div id="root" data-page="${page.slug}" data-title="${escapeHtml(page.h1)}" data-lead="${escapeHtml(page.lead)}" data-formats="${page.formats.join(' ')}" data-max-bytes="${page.maxBytes ?? ''}" data-max-edge="${page.maxEdge ?? ''}">`,
+    `<div id="root" data-page="${page.slug}" data-formats="${page.formats.join(' ')}" data-max-bytes="${page.maxBytes ?? ''}" data-max-edge="${page.maxEdge ?? ''}">`,
   )
 }
 
@@ -147,7 +194,7 @@ const OFFERS = JSON.stringify([
 
 /** Fills in the names and links of index.html, then builds the other pages, sitemap.xml and robots.txt. */
 function pages(): Plugin {
-  const links = PAGES.map((p) => `<a class="link" href="./${p.slug}/">${escapeHtml(p.h1.replace(/\.$/, ''))}</a>`).join('\n')
+  const links = ['<a class="link" href="./">Image compressor</a>', ...PAGES.map((p) => pageLink(p.slug))].join('\n')
   const shop = DOCS.map((p) => `<a class="link" href="./${p.slug}/">${p.slug === 'withdraw' ? 'Withdraw from contract here' : escapeHtml(p.title)}</a>`)
   shop.push(`<a class="link" href="${SOURCE_URL}">Source code</a>`)
   return {
@@ -178,6 +225,9 @@ function pages(): Plugin {
         for (const page of DOCS) {
           this.emitFile({ type: 'asset', fileName: `${page.slug}/index.html`, source: docPage(String(doc.source), page) })
         }
+        // GitHub Pages answers every unknown address with this file, at any depth, so its links start at the site's root.
+        const lost = swap(docPage(String(doc.source), NOT_FOUND), '<base href="../"', `<base href="${new URL(SITE).pathname}"`)
+        this.emitFile({ type: 'asset', fileName: '404.html', source: swap(lost, /<link rel="canonical"[^>]*>/, '') })
         delete bundle['doc.html']
         const urls = [SITE, ...[...PAGES, ...DOCS].map((p) => `${SITE}${p.slug}/`)]
         this.emitFile({
@@ -206,7 +256,7 @@ function serviceWorker(): Plugin {
         const entryCss = file.type === 'asset' && file.fileName.endsWith('.css')
         // Without it a tab that outlives a deploy could not read its next image.
         const worker = file.fileName.includes('codec.worker')
-        const latinFont = file.type === 'asset' && /archivo-latin-standard-normal.*\.woff2$/.test(file.fileName)
+        const latinFont = file.type === 'asset' && LATIN_FONT.test(file.fileName)
         if (entryChunk || entryCss || worker || latinFont) shell.push(`./${file.fileName}`)
       }
       const version = createHash('sha256').update(shell.join('\n')).digest('hex').slice(0, 12)
@@ -328,7 +378,7 @@ function licenses(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   base: BASE,
-  plugins: [react(), pages(), contentSecurityPolicy(), serviceWorker(), licenses()],
+  plugins: [react(), pages(), contentSecurityPolicy(), fontPreload(), serviceWorker(), licenses()],
   define: { __SOURCE_URL__: JSON.stringify(SOURCE_URL) },
   resolve: { alias: [{ find: /^.*\/shop\.json$/, replacement: SHOP_FILE }] },
   build: { rolldownOptions: { input: ['index.html', 'doc.html'] } },

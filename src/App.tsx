@@ -15,8 +15,10 @@ import { openThread } from './ui/thread'
 import { TopBar } from './ui/TopBar'
 import { useSlices } from './ui/useSlices'
 
-/** What the search pages (pages/pages.ts) say instead of the start page's own words. */
-const PAGE = document.getElementById('root')!.dataset
+/** This page's heading and first lines, read from its HTML before React replaces them: search engines and the app show the same words. */
+const wordsOf = (selector: string) => [...document.querySelectorAll(`#root ${selector} .l`)].map((line) => line.textContent)
+const TITLE = wordsOf('.say')
+const LEAD = wordsOf('.more')
 
 export default function App() {
   const order = useSession((s) => s.order)
@@ -24,7 +26,6 @@ export default function App() {
   // The start page can come back over open images. It leaves again as soon as images come or go.
   const [away, setAway] = useState<readonly string[] | null>(null)
   const start = count === 0 || away === order
-  const restored = useSession((s) => s.restored)
   const view = useSession((s) => s.view)
   const grid = useViewer((s) => s.grid)
   const slices = useSlices()
@@ -34,7 +35,7 @@ export default function App() {
   return (
     <div className="app" data-empty={start} data-view={view}>
       <TopBar start={start} onStart={(on) => setAway(on ? order : null)} />
-      {!restored ? null : start ? <Start title={PAGE.title} lead={PAGE.lead} /> : view === 'grid' && (grid || count > slices) ? <Sheet /> : <Stage />}
+      {start ? <Start title={TITLE} lead={LEAD} /> : view === 'grid' && (grid || count > slices) ? <Sheet /> : <Stage />}
       {dragging && <DropHint />}
       <Shortcuts />
       <Notice />

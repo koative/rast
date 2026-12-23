@@ -24,6 +24,21 @@ export interface LegalPage {
   body: Array<{ h2: string; p: string[]; link?: { label: string; href: string } }>
 }
 
+/** What an address that doesn't exist shows. */
+export const NOT_FOUND: LegalPage = {
+  slug: '404',
+  title: 'Page not found',
+  description: 'There is no page at this address.',
+  h1: 'Nothing at this address.',
+  body: [
+    {
+      h2: 'Looking for the image compressor?',
+      p: ['It is on the start page. The tools for one format or one job are listed below.'],
+      link: { label: 'Open the app', href: './' },
+    },
+  ],
+}
+
 const REFUND_DAYS = 30
 
 /** Selling starts when there is a link to buy with. Before that nothing is limited and no price is shown. */

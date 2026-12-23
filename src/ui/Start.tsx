@@ -12,7 +12,8 @@ import './Start.css'
 const PHOTO: ThreadPhoto = {
   id: 'demo',
   url: DEMO.originalUrl,
-  thumbUrl: null,
+  // The lightest file, so a slow connection doesn't look at grey. The # keeps it apart from the same file at full size.
+  thumbUrl: `${DEMO.files.at(-1)!.url}#first`,
   width: DEMO.width,
   height: DEMO.height,
   bytes: DEMO.bytes,
@@ -26,7 +27,7 @@ const PHOTO: ThreadPhoto = {
 }
 
 /** The start page is the product: a photo with the thread on it, every size a real file this engine made. */
-export function Start({ title, lead }: { title?: string; lead?: string }) {
+export function Start({ title, lead }: { title: string[]; lead: string[] }) {
   const [rest, setRest] = useState<string | null>(null)
   const [moment, setMoment] = useState(STILL)
   const [touched, setTouched] = useState(false)
@@ -39,10 +40,10 @@ export function Start({ title, lead }: { title?: string; lead?: string }) {
   const size = formatBytes(file?.bytes ?? DEMO.bytes)
   const words = startWords(moment, file, DEMO.bytes, touched)
   const more = moment.past
-    ? `The last file that passed was ${formatBytes(caught.bytes)}. Below 80, side by side, it can show.`
+    ? [`The last file that passed was ${formatBytes(caught.bytes)}. Below 80, side by side, it can show.`]
     : touched && file
-      ? `${formatBytes(DEMO.bytes)} became ${size}. Now one of yours. It never leaves this device.`
-      : (lead ?? 'Compresses JPG, PNG, WebP, AVIF and HEIC on your device. Nothing is uploaded.')
+      ? [`${formatBytes(DEMO.bytes)} became ${size}. Now one of yours. It never leaves this device.`]
+      : lead
 
   return (
     <main className="start" data-pulling={moment.pulling} data-past={moment.past}>
@@ -73,8 +74,8 @@ export function Start({ title, lead }: { title?: string; lead?: string }) {
           Original, {formatBytes(DEMO.bytes)}
         </p>
         <div className="words">
-          <Say as="h1" live lines={words ?? (title ? [title] : ['The smallest photo', 'that still looks the same.'])} />
-          <Say className="more" lines={[more]} />
+          <Say as="h1" live lines={words ?? title} />
+          <Say className="more" lines={more} />
           <div className="start-actions">
             <button type="button" className="go" onClick={() => pickFiles(false)}>
               Choose {touch ? 'photos' : 'images'}
