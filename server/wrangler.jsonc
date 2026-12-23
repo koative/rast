@@ -23,9 +23,9 @@
     },
     "live": {
       "workers_dev": false,
-      "routes": [{ "pattern": "licence.koative.com", "custom_domain": true }],
+      "routes": [{ "pattern": "licence.crispcompress.com", "custom_domain": true }],
       "vars": {
-        "SITE": "https://rast.koative.com/",
+        "SITE": "https://crispcompress.com/",
         "KID": "live1",
         "MAIL_FROM": "",
         "MAIL_SELLER": ""

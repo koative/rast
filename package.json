@@ -4,12 +4,12 @@
   "description": "Compress images to the smallest size that still looks the same. Every result is measured against the original, on your device.",
   "license": "GPL-3.0-or-later",
   "author": "koative (https://koative.com)",
-  "homepage": "https://rast.koative.com/",
+  "homepage": "https://crispcompress.com/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/koative/rast.git"
+    "url": "git+https://github.com/koative/crispcompress.git"
   },
-  "bugs": "https://github.com/koative/rast/issues",
+  "bugs": "https://github.com/koative/crispcompress/issues",
   "keywords": ["image-compression", "avif", "webp", "jpeg-xl", "mozjpeg", "webassembly", "pwa", "privacy", "ssimulacra2"],
   "type": "module",
   "bin": {

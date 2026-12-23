@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://rast.koative.com/"><strong>Open CrispCompress →</strong></a>
+  <a href="https://crispcompress.com/"><strong>Open CrispCompress →</strong></a>
 </p>
 
 ![A photo filling the window with a white thread across it, the file size on the thread and every ready file along the bottom](docs/photo.webp)
@@ -70,7 +70,7 @@ Fails the job when a committed image could be a third smaller or more and still 
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: koative/rast@main
+- uses: koative/crispcompress@main
   with:
     paths: public/img
 ```

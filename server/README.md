@@ -20,7 +20,7 @@ Run every command from the repository's root, in this order. Do everything in St
 1. **Stripe account.** Create it for the company and finish the business, identity and bank checks. Set a support email that somebody reads.
 2. **Managed Payments.** Stripe Dashboard → Settings → Managed Payments → activate. If Stripe says no, stop here: the rest depends on it. Choose there whether Stripe may approve refunds without asking you. Ask a tax adviser whether `TAX_CODE` in `setup.ts` is right before you go live.
 3. **Legal pages.** Fill in the seller's `address` and `email` in `shop.json` and publish: the terms, refund, contact and withdrawal pages appear with them. The app doesn't sell or limit anything yet. Then enter the terms and privacy addresses in Stripe's public business details and Checkout settings. The payment link asks buyers to accept the terms, and Stripe refuses to create it without them.
-4. **Cloudflare.** `koative.com` must use Cloudflare's DNS. Subscribe to Workers Paid (from $5 a month): the free plan can't email buyers.
+4. **Cloudflare.** `crispcompress.com` must use Cloudflare's DNS. Subscribe to Workers Paid (from $5 a month): the free plan can't email buyers.
 5. **Email domain.** Cloudflare Dashboard → Compute → Email Service → Email Sending → Onboard Domain. **If the domain already sends email and has no DMARC record, add your own first** (`TXT _dmarc`, `v=DMARC1; p=none`). Otherwise Cloudflare adds one with `p=reject`, and other mail from the domain may start to bounce.
 6. **Addresses.** In `server/wrangler.jsonc` fill in `MAIL_FROM` (the sender, on that domain) and `MAIL_SELLER` (where withdrawals and replies go), for both `sandbox` and `live`.
 7. **Signing keys**, one for each. Keep an offline copy of both files. The commands print the public keys for the app.
@@ -85,13 +85,13 @@ The same with live keys, `--env live` and `--live`:
 
 ```sh
 bunx wrangler deploy --config server/wrangler.jsonc --env live
-STRIPE_SETUP_KEY=rk_live_… bun server/setup.ts https://rast.koative.com/ https://licence.koative.com --live
+STRIPE_SETUP_KEY=rk_live_… bun server/setup.ts https://crispcompress.com/ https://licence.crispcompress.com --live
 bunx wrangler secret put STRIPE_KEY --config server/wrangler.jsonc --env live
 bunx wrangler secret put STRIPE_WEBHOOK_SECRET --config server/wrangler.jsonc --env live
 bunx wrangler secret put LICENCE_PRIVATE_KEY --config server/wrangler.jsonc --env live < ~/crispcompress-live.key
 ```
 
-Put the live `buyUrl`, `https://licence.koative.com` as `api` and the `live1` public key under `keys` into `shop.json` and publish. From then on Pro is for sale and the free limit counts. Buy once with a real card and refund it. Then delete both setup keys in Stripe.
+Put the live `buyUrl`, `https://licence.crispcompress.com` as `api` and the `live1` public key under `keys` into `shop.json` and publish. From then on Pro is for sale and the free limit counts. Buy once with a real card and refund it. Then delete both setup keys in Stripe.
 
 ## Later
 
