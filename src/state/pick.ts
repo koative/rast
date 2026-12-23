@@ -25,7 +25,7 @@ export const goalKey = (format: FormatId, settings: Pick<PickSettings, 'look' | 
 export function autoPick(image: ImageEntry, settings: PickSettings): string | null {
   const { enabled, maxBytes } = settings
   if (image.status === 'error') return null
-  const keepable = image.width === image.sourceWidth && canKeep(image.sourceType, enabled)
+  const keepable = image.width === image.sourceWidth && canKeep(image.sourceType, enabled) && (maxBytes === null || image.bytes <= maxBytes)
   const safe = enabled.filter((format) => !image.hasAlpha || getFormat(format).supportsAlpha)
   // Only formats without transparency are on and the original won't do: then losing it is what was asked for.
   const candidates = (safe.length > 0 || keepable ? safe : enabled).flatMap((format) => image.variants[goalKey(format, settings)] ?? [])
@@ -35,12 +35,12 @@ export function autoPick(image: ImageEntry, settings: PickSettings): string | nu
   const met = done.filter((v) => v.met && (maxBytes === null || v.bytes! <= maxBytes))
   if (met.length > 0) {
     const clean = maxBytes === null ? met : met.filter((v) => v.score! >= getLook(LIMIT_LOOK).score)
-    if (clean.length === 0) return keepable && image.bytes <= maxBytes! ? ORIGINAL : met.sort(best)[0].key
+    if (clean.length === 0) return keepable ? ORIGINAL : met.sort(best)[0].key
     const [pick] = clean.sort(smallest)
     return keepable && pick.bytes! >= image.bytes ? ORIGINAL : pick.key
   }
   if (candidates.some((v) => v.status === 'queued' || v.status === 'encoding')) return null
-  if (keepable && (maxBytes === null || image.bytes <= maxBytes)) return ORIGINAL
+  if (keepable) return ORIGINAL
   return done.sort(maxBytes === null ? best : smallest)[0]?.key ?? null
 }
 

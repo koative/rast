@@ -152,6 +152,13 @@ describe('autoPick within a byte limit', () => {
     const img = image([variant('avif', FIT, 60_000, { met: false }), variant('webp', FIT, 70_000, { met: false })])
     expect(autoPick(img, LIMITED)).toBe('avif<50000')
   })
+
+  test('only a format without transparency is on: used once the original is over the limit', () => {
+    const jpeg = [variant('jpeg', FIT, 30_000)]
+    const see = { sourceType: 'png', hasAlpha: true } as const
+    expect(autoPick(image(jpeg, see), { ...LIMITED, enabled: ['jpeg'] })).toBe('jpeg<50000')
+    expect(autoPick(image(jpeg, { ...see, bytes: 40_000 }), { ...LIMITED, enabled: ['jpeg'] })).toBe(ORIGINAL)
+  })
 })
 
 describe('failure', () => {

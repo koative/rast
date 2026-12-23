@@ -23,7 +23,7 @@ export interface SettingsState {
   setExportDestination: (destination: ExportDestination) => void
 }
 
-/** Search pages such as png-to-avif open on their own formats, and remember their settings apart from the start page. */
+/** Search pages such as png-to-avif open on their own formats and limits, and remember their settings apart from the start page. */
 const page = typeof document === 'undefined' ? undefined : document.getElementById('root')?.dataset
 const pageFormats = page?.formats?.split(' ')
 /** Each search page keeps its own settings and images: its formats would throw away the start page's results. */
@@ -32,6 +32,8 @@ export const storageName = (name: string) => (page?.page ? `${name}.${page.page}
 const DEFAULT_ENABLED = FORMATS.filter((f) => (pageFormats ? pageFormats.includes(f.id) : f.defaultEnabled)).map((f) => f.id)
 
 const isSize = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n > 0
+/** A saved limit; null is one the user removed, so only a missing one gets the page's own. */
+const limitOf = (saved: unknown, own: number | null) => (saved === undefined ? own : isSize(saved) ? saved : null)
 
 /** Settings saved by any earlier version over the current defaults; values that make no sense fall back. */
 export function mergeSettings(persisted: unknown, current: SettingsState): SettingsState {
@@ -42,8 +44,8 @@ export function mergeSettings(persisted: unknown, current: SettingsState): Setti
     ...p,
     enabled: enabled.length > 0 ? enabled : DEFAULT_ENABLED,
     look: LOOKS.some((l) => l.id === p.look) ? p.look! : current.look,
-    maxBytes: isSize(p.maxBytes) ? p.maxBytes : null,
-    maxEdge: isSize(p.maxEdge) ? p.maxEdge : null,
+    maxBytes: limitOf(p.maxBytes, current.maxBytes),
+    maxEdge: limitOf(p.maxEdge, current.maxEdge),
     widths: Array.isArray(p.widths) ? p.widths.filter(isSize) : [],
     names: typeof p.names === 'string' && p.names.trim() !== '' ? p.names : KEEP_NAME,
   }
@@ -54,8 +56,8 @@ export const useSettings = create<SettingsState>()(
     (set) => ({
       enabled: DEFAULT_ENABLED,
       look: 'stare',
-      maxBytes: null,
-      maxEdge: null,
+      maxBytes: Number(page?.maxBytes) || null,
+      maxEdge: Number(page?.maxEdge) || null,
       widths: [],
       names: KEEP_NAME,
       exportContent: 'picks',

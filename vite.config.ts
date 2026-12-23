@@ -113,7 +113,7 @@ function searchPage(html: string, page: Page): string {
   return swap(
     out,
     '<div id="root">',
-    `<div id="root" data-page="${page.slug}" data-title="${escapeHtml(page.h1)}" data-lead="${escapeHtml(page.lead)}" data-formats="${page.formats.join(' ')}">`,
+    `<div id="root" data-page="${page.slug}" data-title="${escapeHtml(page.h1)}" data-lead="${escapeHtml(page.lead)}" data-formats="${page.formats.join(' ')}" data-max-bytes="${page.maxBytes ?? ''}" data-max-edge="${page.maxEdge ?? ''}">`,
   )
 }
 

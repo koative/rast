@@ -21,6 +21,13 @@ test('values that make no sense fall back', () => {
   expect(merged).toMatchObject({ enabled: defaults.enabled, look: 'stare', maxBytes: null, maxEdge: null, widths: [960], names: '{name}' })
 })
 
+test('a page that starts with limits keeps them until they are changed or removed', () => {
+  const page = { ...defaults, maxBytes: 100_000, maxEdge: 1280 }
+  expect(mergeSettings(undefined, page)).toMatchObject({ maxBytes: 100_000, maxEdge: 1280 })
+  expect(mergeSettings({ maxBytes: 50_000, maxEdge: null }, page)).toMatchObject({ maxBytes: 50_000, maxEdge: null })
+  expect(mergeSettings({ maxBytes: null, maxEdge: 960 }, page)).toMatchObject({ maxBytes: null, maxEdge: 960 })
+})
+
 test('nothing saved', () => {
   expect(mergeSettings(undefined, defaults)).toEqual(defaults)
 })
