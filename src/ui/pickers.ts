@@ -15,7 +15,12 @@ export function pickFiles(folder: boolean) {
   else input.accept = ACCEPT
   input.addEventListener('change', () => {
     if (input.files && input.files.length > 0) void ingest(fromFileList(input.files))
+    input.remove()
   })
+  input.addEventListener('cancel', () => input.remove())
+  // Safari on iPhone never reports a choice made in an input that isn't in the page.
+  input.hidden = true
+  document.body.append(input)
   input.click()
 }
 

@@ -241,6 +241,12 @@ export const PAGES: Page[] = [
         ],
       },
       {
+        h2: 'On the iPhone itself',
+        p: [
+          'When you choose from your photo library, the iPhone hands websites a JPG copy, which is larger than your HEIC. For the original, tap … in the photo picker, then Options, and set Format to Current.',
+        ],
+      },
+      {
         h2: 'Where you took it stays with you',
         p: [
           'A phone photo also stores the place it was taken, the camera and a small preview. None of that goes into the new file. Only a photographer’s name and copyright notice are carried over, if the photo has them.',
@@ -310,6 +316,12 @@ export const PAGES: Page[] = [
         p: [
           'This tool can read HEIC but not write it. AVIF is a close relative and usually packs tighter: our test photo went from a 502 KB HEIC to a 335 KB AVIF that looks the same.',
           'Keep the HEIC if you may want to edit the photo again.',
+        ],
+      },
+      {
+        h2: 'On the iPhone itself',
+        p: [
+          'When you choose from your photo library, the iPhone hands websites a JPG copy, which is larger than your HEIC. For the original, tap … in the photo picker, then Options, and set Format to Current.',
         ],
       },
       {
