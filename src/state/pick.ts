@@ -1,72 +1,77 @@
-import { FORMATS, getFormat, type FormatId } from '../engine/formats'
+import { canKeep, FORMATS, getFormat, LOOKS, variantKey, type FormatId, type VariantSpec } from '../engine/formats'
+import type { SettingsState } from './settings'
 import { ORIGINAL, type ImageEntry, type Variant } from './types'
 
+export type PickSettings = Pick<SettingsState, 'enabled' | 'look' | 'maxBytes'>
+
 const FORMAT_ORDER = Object.fromEntries(FORMATS.map((f, i) => [f.id, i])) as Record<FormatId, number>
-const TIER_ORDER = { high: 0, balanced: 1, small: 2, tuned: 3 } as const
 
-/** Display groups for the result strip and grid: PNG gathers its lossy and lossless variants. */
-export const GROUPS: ReadonlyArray<{ label: string; formats: readonly FormatId[] }> = [
-  { label: 'AVIF', formats: ['avif'] },
-  { label: 'WebP', formats: ['webp'] },
-  { label: 'JPEG', formats: ['jpeg'] },
-  { label: 'PNG', formats: ['png-lossy', 'png'] },
-  { label: 'JPEG XL', formats: ['jxl'] },
-]
-
-/** Variants of the given formats in strip order: format order, then high → balanced → small → tuned. */
-export function orderedVariants(image: ImageEntry, formats: readonly FormatId[]): Variant[] {
-  return Object.values(image.variants)
-    .filter((v) => formats.includes(v.spec.format))
-    .sort(
-      (a, b) =>
-        FORMAT_ORDER[a.spec.format] - FORMAT_ORDER[b.spec.format] ||
-        (a.tier === null ? 0 : TIER_ORDER[a.tier]) - (b.tier === null ? 0 : TIER_ORDER[b.tier]),
-    )
+/** What the settings ask of a format: the byte limit when there is one, else the current look; png is lossless. */
+export function currentSpec(format: FormatId, { look, maxBytes }: Pick<PickSettings, 'look' | 'maxBytes'>): VariantSpec {
+  if (getFormat(format).quality === null) return { format, goal: { kind: 'lossless' } }
+  return { format, goal: maxBytes === null ? { kind: 'look', look } : { kind: 'fit', maxBytes } }
 }
 
+/** Key of the result that answers the settings in a format. */
+export const goalKey = (format: FormatId, settings: Pick<PickSettings, 'look' | 'maxBytes'>) => variantKey(currentSpec(format, settings))
+
 /**
- * Automatic pick: the smallest finished balanced result among enabled formats that can keep the image's
- * transparency. Falls back to the original when no finished candidate is smaller than the source.
- * Returns null while no balanced result has finished yet.
+ * Automatic pick among the enabled formats that keep the image's transparency: the smallest finished result that
+ * reaches the current look (lossless PNG always does), or with a byte limit the best-scoring one within it. The
+ * original wins when it is no larger, nothing was resized and its type is one to hand out (see canKeep).
+ * null while nothing has reached the goal and results are still coming. Once all are in and none did, the original
+ * if it still qualifies, else the closest result.
  */
-export function autoPick(image: ImageEntry, enabled: readonly FormatId[]): string | null {
-  let best: Variant | null = null
-  for (const v of Object.values(image.variants)) {
-    if (v.status !== 'done' || v.bytes === null || !enabled.includes(v.spec.format)) continue
-    if (image.hasAlpha && !getFormat(v.spec.format).supportsAlpha) continue
-    if (v.tier !== 'balanced' && !(v.tier === null && v.spec.format === 'png')) continue
-    if (
-      best === null ||
-      v.bytes < best.bytes! ||
-      (v.bytes === best.bytes && FORMAT_ORDER[v.spec.format] < FORMAT_ORDER[best.spec.format])
-    ) {
-      best = v
-    }
+export function autoPick(image: ImageEntry, settings: PickSettings): string | null {
+  const { enabled, maxBytes } = settings
+  if (image.status === 'error') return null
+  const keepable = image.width === image.sourceWidth && canKeep(image.sourceType, enabled)
+  const safe = enabled.filter((format) => !image.hasAlpha || getFormat(format).supportsAlpha)
+  // Only formats without transparency are on and the original won't do: then losing it is what was asked for.
+  const candidates = (safe.length > 0 || keepable ? safe : enabled).flatMap((format) => image.variants[goalKey(format, settings)] ?? [])
+  const smallest = (a: Variant, b: Variant) => a.bytes! - b.bytes! || FORMAT_ORDER[a.spec.format] - FORMAT_ORDER[b.spec.format]
+  const best = (a: Variant, b: Variant) => b.score! - a.score! || smallest(a, b)
+  const done = candidates.filter((v) => v.status === 'done')
+  const met = done.filter((v) => v.met && (maxBytes === null || v.bytes! <= maxBytes))
+  if (met.length > 0) {
+    const [pick] = met.sort(maxBytes === null ? smallest : best)
+    return keepable && pick.bytes! >= image.bytes ? ORIGINAL : pick.key
   }
-  if (best === null) return null
-  return best.bytes! < image.bytes ? best.key : ORIGINAL
+  if (candidates.some((v) => v.status === 'queued' || v.status === 'encoding')) return null
+  if (keepable && (maxBytes === null || image.bytes <= maxBytes)) return ORIGINAL
+  return done.sort(maxBytes === null ? best : smallest)[0]?.key ?? null
 }
 
 /** The result this image exports: the user's sign-off when it still exists, otherwise the automatic pick. */
-export function currentPick(image: ImageEntry, enabled: readonly FormatId[]): string | null {
+export function currentPick(image: ImageEntry, settings: PickSettings): string | null {
   if (image.pinned === ORIGINAL) return ORIGINAL
   if (image.pinned !== null) {
     const v = image.variants[image.pinned]
-    if (v && enabled.includes(v.spec.format)) return image.pinned
+    if (v && settings.enabled.includes(v.spec.format)) return image.pinned
   }
-  return autoPick(image, enabled)
+  return autoPick(image, settings)
 }
 
-/** The variant a format column or format export uses: its tuned result, else its balanced tier (lossless PNG has no tier). */
-export function formatVariant(image: ImageEntry, format: FormatId): Variant | null {
-  let tuned: Variant | null = null
-  let base: Variant | null = null
-  for (const v of Object.values(image.variants)) {
-    if (v.spec.format !== format) continue
-    if (v.tier === 'tuned') tuned = v
-    else if (v.tier === 'balanced' || v.tier === null) base = v
-  }
-  return tuned ?? base
+/** The variant a format column or format export uses: its tuned result, else the one for the current goal. */
+export function formatVariant(image: ImageEntry, format: FormatId, settings: PickSettings): Variant | null {
+  return tunedVariant(image, format) ?? image.variants[goalKey(format, settings)] ?? null
+}
+
+/** The result at the user's own quality; a format has at most one. */
+export function tunedVariant(image: ImageEntry, format: FormatId): Variant | undefined {
+  return Object.values(image.variants).find((v) => v.spec.format === format && v.spec.goal.kind === 'quality')
+}
+
+/** Two goals can land on the very same file: small images often have one that passes every look. */
+export const sameFile = (a: Variant, b: Variant) =>
+  a.spec.format === b.spec.format && a.status === 'done' && b.status === 'done' && a.quality === b.quality && a.bytes === b.bytes
+
+/** The files of a format to choose from: one per look, or the one for the byte limit; then the user's own quality. */
+export function readyFiles(image: ImageEntry, format: FormatId, settings: PickSettings): Variant[] {
+  const looks = settings.maxBytes === null && getFormat(format).quality !== null
+  const keys = looks ? LOOKS.map(({ id: look }) => goalKey(format, { look, maxBytes: null })) : [goalKey(format, settings)]
+  const files = [...keys.map((key) => image.variants[key]), tunedVariant(image, format)].filter((v) => v !== undefined)
+  return files.filter((v, i) => !files.slice(0, i).some((earlier) => sameFile(earlier, v)))
 }
 
 /** Output bytes for a pick key ('original' → the source size); null while unresolved. */
@@ -75,15 +80,4 @@ export function pickBytes(image: ImageEntry, key: string | null): number | null 
   if (key === ORIGINAL) return image.bytes
   const v = image.variants[key]
   return v?.status === 'done' ? v.bytes : null
-}
-
-/**
- * The result the proof shows, given the last result URL the browser decoded: while a newly picked result
- * decodes, the previous result of this image stays on screen; with the original (or a failed result) picked,
- * none is shown.
- */
-export function shownResult(image: ImageEntry, pickKey: string | null, decodedUrl: string | null): Variant | null {
-  const picked = pickKey && pickKey !== ORIGINAL ? image.variants[pickKey] : undefined
-  if (!picked || picked.status === 'error' || decodedUrl === null) return null
-  return Object.values(image.variants).find((v) => v.viewUrl === decodedUrl) ?? null
 }

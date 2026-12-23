@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { dedupePaths } from './export'
+import { dedupePaths, saveToDirectory } from './export'
 
 const blob = new Blob(['x'])
 const paths = (...list: string[]) => dedupePaths(list.map((path) => ({ path, blob }))).map((e) => e.path)
@@ -43,5 +43,46 @@ describe('dedupePaths', () => {
       { path: 'a.png', blob, lastModified: date },
     ])
     expect(second).toEqual({ path: 'a (2).png', blob, lastModified: date })
+  })
+})
+
+describe('saveToDirectory', () => {
+  /** A folder in memory: files by path, and only what saving uses. */
+  function folder(files: Map<string, File>, at = ''): FileSystemDirectoryHandle {
+    const missing = () => new DOMException('', 'NotFoundError')
+    return {
+      getDirectoryHandle: async (name: string, options?: { create?: boolean }) => {
+        const path = `${at}${name}/`
+        if (!options?.create && ![...files.keys()].some((key) => key.startsWith(path))) throw missing()
+        return folder(files, path)
+      },
+      getFileHandle: async (name: string, options?: { create?: boolean }) => {
+        const path = at + name
+        if (!options?.create && !files.has(path)) throw missing()
+        return {
+          getFile: async () => files.get(path),
+          createWritable: async () => ({ write: async (blob: Blob) => void files.set(path, new File([blob], name)), close: async () => {} }),
+        }
+      },
+    } as unknown as FileSystemDirectoryHandle
+  }
+  const source = new File(['the original'], 'photo.jpg', { lastModified: 1000 })
+  const entries = [
+    { path: 'shots/photo.jpg', blob: new Blob(['small']) },
+    { path: 'picture.html', blob: new Blob(['<img>']) },
+  ]
+
+  test('never replaces a source: everything goes into a folder of its own instead', async () => {
+    const files = new Map([['shots/photo.jpg', source]])
+    expect(await saveToDirectory(folder(files), entries, [source])).toBe('stareproof')
+    expect(files.get('shots/photo.jpg')).toBe(source)
+    expect(await files.get('stareproof/shots/photo.jpg')!.text()).toBe('small')
+    expect([...files.keys()]).toContain('stareproof/picture.html')
+  })
+
+  test('replaces an earlier export', async () => {
+    const files = new Map([['shots/photo.jpg', new File(['older'], 'photo.jpg')]])
+    expect(await saveToDirectory(folder(files), entries, [source])).toBeNull()
+    expect(await files.get('shots/photo.jpg')!.text()).toBe('small')
   })
 })

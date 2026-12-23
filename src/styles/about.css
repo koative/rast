@@ -1,0 +1,88 @@
+/* The written part of the start page, plain on black; hidden once images are open. */
+body:has(.app[data-empty='false']) .about {
+  display: none;
+}
+
+.about section {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 24px clamp(32px, 6vw, 96px);
+  padding: clamp(56px, 8vw, 112px) var(--edge);
+}
+
+.about section:nth-of-type(even) {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.about section:nth-of-type(even) ::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.about section:nth-of-type(even) :focus-visible {
+  outline-color: var(--ink);
+}
+
+.about h2 {
+  font-size: clamp(2.125rem, 4.4vw, 4rem);
+  font-weight: 650;
+  letter-spacing: -0.022em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.about section > div,
+.about dl {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  max-width: 62ch;
+  padding-top: 6px;
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+.about dl {
+  gap: 26px;
+}
+
+.about dt {
+  margin-bottom: 4px;
+  font-size: 1.625rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.about pre {
+  margin: 0;
+  padding: 20px 22px;
+  overflow-x: auto;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--text-md);
+  line-height: 1.7;
+}
+
+.about footer {
+  display: grid;
+  gap: 28px;
+  padding: 44px var(--edge) 52px;
+}
+
+.about nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+}
+
+@media (max-width: 860px) {
+  .about section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about .link {
+    display: inline-block;
+    padding-block: 6px;
+  }
+}

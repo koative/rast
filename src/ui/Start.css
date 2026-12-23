@@ -1,0 +1,59 @@
+.start {
+  height: 100svh;
+}
+
+/* The page scrolls under a finger here; only the ring takes hold of it. */
+.start .thread {
+  touch-action: pan-y;
+}
+
+.start .words {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.start .words > .say {
+  margin-bottom: 0;
+  font-size: clamp(2rem, 4.1vw, 3.75rem);
+  font-weight: 650;
+  letter-spacing: -0.022em;
+  line-height: 1.19;
+}
+
+.start .say .l > span {
+  padding-block: 0.03em 0.12em;
+}
+
+.start .words > .more {
+  max-width: 900px;
+  margin: 10px 0 20px;
+  font-size: var(--text-lg);
+  line-height: 1.62;
+}
+
+.start-actions {
+  display: flex;
+}
+
+.start-actions button {
+  min-height: var(--bar);
+}
+
+.start-actions .cap + .cap {
+  box-shadow: inset 1px 0 var(--line);
+}
+
+.start-actions .go {
+  padding: 0 28px 0 var(--edge);
+  font-size: var(--text-lg);
+}
+
+@media (max-width: 720px) {
+  .start .words > .more {
+    margin-block: 8px 16px;
+    font-size: 1.0625rem;
+  }
+
+  .start-actions > * {
+    flex: 1 1 auto;
+  }
+}

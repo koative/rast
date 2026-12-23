@@ -1,0 +1,159 @@
+/* Every ready file along the bottom edge: the same detail out of each, so they compare at a glance. */
+.tray {
+  display: flex;
+  flex: 1 1 0;
+  align-self: stretch;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+  padding: 10px 18px 12px var(--edge);
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--ink);
+  touch-action: pan-x;
+  cursor: default;
+}
+
+/* The tray has its own margin. */
+.bar > .tray > .tray-group:first-child {
+  padding-left: 0;
+}
+
+.tray-group > p {
+  margin-bottom: 5px;
+  font-size: var(--text-sm);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.tray-group > p small {
+  color: var(--quiet);
+}
+
+.tray-group > div {
+  display: flex;
+  gap: 5px;
+}
+
+.file {
+  display: grid;
+  align-content: start;
+  width: 72px;
+  color: var(--quiet);
+  font-size: var(--text-sm);
+  line-height: 1.25;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.file b {
+  font-weight: 500;
+}
+
+.file-crop {
+  position: relative;
+  display: block;
+  height: 54px;
+  margin-bottom: 5px;
+  overflow: hidden;
+  background: var(--ink-2);
+}
+
+.file canvas {
+  display: block;
+  width: 72px;
+  height: 54px;
+  background: var(--ground);
+}
+
+.file i {
+  position: absolute;
+  inset: auto auto 0 0;
+  padding: 0 6px 1px;
+  background: var(--ink);
+  color: var(--paper);
+  font-style: normal;
+}
+
+.file svg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 20px;
+  height: 20px;
+  padding: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  stroke-width: 3;
+}
+
+.file[aria-pressed='true'] {
+  color: var(--paper);
+}
+
+.file[aria-pressed='true'] b {
+  font-weight: 650;
+}
+
+.file[aria-pressed='true'] .file-crop {
+  outline: 3px solid var(--paper);
+}
+
+.file:disabled {
+  color: #8b8b87;
+}
+
+@media (hover: hover) {
+  .file:hover:not(:disabled) {
+    color: var(--paper);
+  }
+
+  .file:hover:not(:disabled, [aria-pressed='true']) .file-crop {
+    outline: 2px solid var(--quiet);
+  }
+}
+
+/* Next to the tray: what to do with the file, stacked to its height. */
+@media (min-width: 1081px) {
+  .bar > .pad {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-self: stretch;
+    min-width: 264px;
+  }
+
+  .bar > .pad:last-child > .cap {
+    min-height: 46px;
+    padding: 0 14px;
+  }
+
+  .bar > .pad:last-child > .go {
+    grid-column: 1 / -1;
+    gap: 10px;
+  }
+
+  .pad > .cap,
+  .pad > .cap + .cap {
+    box-shadow:
+      inset 1px 0 var(--line),
+      inset 0 -1px var(--line);
+  }
+
+  .pad > .wide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 1360px) {
+  .tray {
+    gap: 14px;
+  }
+
+  .tray-group > div {
+    gap: 3px;
+  }
+
+  .file {
+    width: 64px;
+  }
+}

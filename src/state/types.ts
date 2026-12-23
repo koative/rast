@@ -1,23 +1,27 @@
-import type { FormatId, TierId, VariantSpec } from '../engine/formats'
+import type { FormatId, VariantSpec } from '../engine/formats'
+import type { PatchRect } from '../engine/pool'
 import type { SourceType } from '../engine/sniff'
 
 export type VariantStatus = 'queued' | 'encoding' | 'done' | 'error'
 
-/** A tier result, or a user-tuned one that left its tier default. PNG lossless has no tier. */
-export type VariantTier = TierId | 'tuned' | null
-
+/** One format solved for one goal. The user's own quality (goal.kind 'quality') is a tuned result. */
 export interface Variant {
   key: string
   spec: VariantSpec
-  tier: VariantTier
   status: VariantStatus
+  /** Encoder quality found or used; null until done, and always for lossless png. */
+  quality: number | null
+  /** SSIMULACRA2 of the finished file against the original at its output size. */
+  score: number | null
+  /** The finished file reaches its goal; otherwise it is the closest attempt. */
+  met: boolean
   bytes: number | null
   ms: number | null
   blob: Blob | null
   /** What an <img> shows: the encoded file, or a decoded PNG when the browser can't display the format. */
   viewUrl: string | null
-  /** 1:1 detail crop of the decoded output. */
-  patchUrl: string | null
+  /** The decoded PNG behind viewUrl, kept to be saved with the result; null when the browser shows the file itself. */
+  previewBlob: Blob | null
   error: string | null
 }
 
@@ -31,12 +35,16 @@ export interface ImageEntry {
   bytes: number
   sourceType: SourceType
   status: 'probing' | 'ready' | 'error'
+  /** Output pixels, after resizing. */
   width: number | null
   height: number | null
+  sourceWidth: number | null
+  sourceHeight: number | null
   hasAlpha: boolean
   originalUrl: string | null
   thumbUrl: string | null
-  patch: { url: string; x: number; y: number; size: number } | null
+  /** The busiest detail, in output pixels. */
+  patch: PatchRect | null
   error: string | null
   variants: Record<string, Variant>
   /** Variant key the user signed off; null means the automatic pick applies. */

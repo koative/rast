@@ -1,0 +1,205 @@
+.sheet {
+  min-height: 100dvh;
+  padding: calc(var(--head) + 28px) 0 260px;
+  background: var(--ground);
+}
+
+.sheet > .say {
+  margin-bottom: 24px;
+  font-size: 2.125rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.32;
+}
+
+.sheet > .say .l > span {
+  padding-block: 0.08em 0.16em;
+}
+
+.sheet h2 {
+  margin: 28px 0 10px;
+  font-size: var(--text-md);
+  font-weight: 650;
+}
+
+.sheet h2 {
+  display: flex;
+}
+
+.sheet h2 span.cap {
+  padding: 11px 14px 10px var(--edge);
+}
+
+.sheet h2 button {
+  font-weight: 500;
+  box-shadow: inset 1px 0 var(--line);
+}
+
+.sheet h2 small {
+  margin-left: 4px;
+  color: var(--quiet);
+  font-weight: 500;
+}
+
+.sheet ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px;
+  padding: 0 var(--edge);
+}
+
+.sheet li {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  content-visibility: auto;
+}
+
+.tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #6a6a6a;
+  text-align: left;
+}
+
+.tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Its own thread: as low as this photo could go, with its size on it. */
+.tile-thread {
+  position: absolute;
+  inset: 44px 0 52px;
+  border-top: 2.5px solid #fff;
+  box-shadow:
+    0 -1.75px rgb(0 0 0 / 0.62),
+    inset 0 1.75px rgb(0 0 0 / 0.62);
+  transform: translateY(calc(var(--at) * 100%));
+  transition: transform 0.7s var(--ease-out);
+}
+
+.tile-thread b {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  padding: 5px 9px 6px 10px;
+  background: var(--ink);
+  font-size: 1.3125rem;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.tile-thread[data-missed='true'] b {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.tile-name {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px 8px;
+  background: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.tile-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tile-name small {
+  color: var(--quiet);
+}
+
+.tile-remove.cap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 40px;
+  padding: 0 11px;
+  opacity: 0;
+}
+
+/* Ticked: the choices below go for these alone. */
+.tile-tick {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  opacity: 0;
+}
+
+.tile-tick svg {
+  width: 24px;
+  height: 24px;
+  padding: 2px;
+  background: var(--ink);
+  outline: 1.5px solid var(--paper);
+  color: transparent;
+  stroke-width: 3;
+}
+
+.tile-tick:hover svg {
+  color: var(--quiet);
+}
+
+.tile-tick[aria-checked='true'] svg {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.sheet li:hover .tile-tick,
+.sheet[data-some='true'] .tile-tick,
+.tile-tick:focus-visible {
+  opacity: 1;
+}
+
+.sheet li[data-ticked='true'] {
+  outline: 4px solid var(--paper);
+}
+
+.sheet[data-some='true'] li[data-ticked='false'] img {
+  opacity: 0.55;
+}
+
+.sheet li:hover .tile-remove,
+.tile-remove:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tile-tick {
+    opacity: 1;
+  }
+
+  /* Two buttons crowd a small tile: ticking it offers to remove it. */
+  .tile-remove.cap {
+    display: none;
+  }
+}
+
+.sheet > .bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2;
+}
+
+@media (max-width: 720px) {
+  .sheet > .say {
+    font-size: 1.5rem;
+  }
+
+  .sheet ul {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}

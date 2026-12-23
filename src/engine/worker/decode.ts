@@ -1,11 +1,15 @@
 // Wasm decoders are dynamic imports on purpose: each codec (and its multi-MB wasm) loads only
 // when a source actually needs it, keeping the worker's initial chunk wasm-free.
+import { outputSize, type Resize } from '../formats'
 import { sniffFile } from '../sniff'
 import { PATCH_SIZE, type PatchRect } from './protocol'
 import type { LibHeif } from 'libheif-js/libheif-wasm/libheif-bundle.mjs'
 
 export interface Decoded {
+  /** The reference pixels: the source after resizing. */
   imageData: ImageData
+  sourceWidth: number
+  sourceHeight: number
   hasAlpha: boolean
   /** false when the browser could not decode the source and a wasm decoder was used. */
   native: boolean
@@ -25,17 +29,6 @@ export function toPngBlob(image: ImageData): Promise<Blob> {
   if (!ctx) throw new Error('OffscreenCanvas 2D context unavailable')
   ctx.putImageData(image, 0, 0)
   return canvas.convertToBlob({ type: 'image/png' })
-}
-
-/** Lossless copy of a square region. */
-export function cropImageData(image: ImageData, rect: PatchRect): ImageData {
-  const out = new ImageData(rect.size, rect.size)
-  const rowBytes = rect.size * 4
-  for (let row = 0; row < rect.size; row++) {
-    const start = ((rect.y + row) * image.width + rect.x) * 4
-    out.data.set(image.data.subarray(start, start + rowBytes), row * rowBytes)
-  }
-  return out
 }
 
 const DETAIL_GRID = 256
@@ -104,9 +97,9 @@ export function detailRect(image: ImageData): PatchRect {
   }
 }
 
-const THUMB_EDGE = 256
+const THUMB_EDGE = 512
 
-/** Small list-row preview: longest edge ≤ 256 px, JPEG (PNG when the image has alpha). */
+/** Small preview: longest edge ≤ 512 px, JPEG (PNG when the image has alpha). */
 export async function toThumbBlob(image: ImageData, hasAlpha: boolean): Promise<Blob> {
   const scale = Math.min(1, THUMB_EDGE / Math.max(image.width, image.height))
   const width = Math.max(1, Math.round(image.width * scale))
@@ -177,16 +170,29 @@ async function decodeWasm(source: Blob): Promise<ImageData | null> {
 }
 
 /** Native decode (EXIF orientation applied) with wasm fallback by sniffed type. */
-export async function decodeSource(source: Blob): Promise<Decoded> {
-  let imageData: ImageData
-  let native = true
+export async function decodePixels(file: Blob): Promise<{ imageData: ImageData; native: boolean }> {
   try {
-    imageData = await decodeNative(source)
+    return { imageData: await decodeNative(file), native: true }
   } catch (nativeError) {
-    const fallback = await decodeWasm(source)
-    if (!fallback) throw nativeError
-    imageData = fallback
-    native = false
+    const imageData = await decodeWasm(file)
+    if (!imageData) throw nativeError
+    return { imageData, native: false }
   }
-  return { imageData, hasAlpha: hasAnyAlpha(imageData), native, patch: detailRect(imageData) }
+}
+
+export async function decodeSource(source: Blob, resize: Resize): Promise<Decoded> {
+  const { imageData: full, native } = await decodePixels(source)
+  const size = outputSize(full.width, full.height, resize)
+  const imageData =
+    size.width === full.width && size.height === full.height
+      ? full
+      : await (await import('@jsquash/resize')).default(full, { ...size, method: 'lanczos3', linearRGB: true, premultiply: true })
+  return {
+    imageData,
+    sourceWidth: full.width,
+    sourceHeight: full.height,
+    hasAlpha: hasAnyAlpha(full),
+    native,
+    patch: detailRect(imageData),
+  }
 }

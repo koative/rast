@@ -1,0 +1,54 @@
+.output {
+  width: min(480px, 100vw);
+  padding: 4px var(--edge) 24px;
+}
+
+.output-section {
+  display: grid;
+  gap: 9px;
+  padding-top: 18px;
+}
+
+.output-section h2 {
+  font-size: var(--text-md);
+  font-weight: 650;
+}
+
+.output-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.output-preset {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 10px 14px 12px;
+  text-align: left;
+  white-space: normal;
+}
+
+.output-hint {
+  color: var(--quiet);
+  font-size: var(--text-sm);
+}
+
+.field[data-on='true'] {
+  border-color: var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.field[data-on='true'] span {
+  color: inherit;
+}
+
+.output-names {
+  display: flex;
+}
+
+.output-names input {
+  flex: 1;
+  text-align: left;
+}

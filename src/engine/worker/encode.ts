@@ -1,24 +1,23 @@
 // Codec adapters. Every codec is a dynamic import on purpose: the wasm for a format loads only
 // the first time that format is encoded, so unused codecs never download.
-import { getFormat, type FormatId, type VariantSpec } from '../formats'
-import { cropImageData, toPngBlob } from './decode'
-import type { PatchRect } from './protocol'
+import { getFormat, type FormatId } from '../formats'
+import { mark } from '../mark'
 
 const AVIF_SPEED = 6
 const JXL_EFFORT = 7
 const OXIPNG_LEVEL = 2
 
-/** Copy composited onto white: JPEG has no alpha, so transparent areas must not turn into their hidden RGB. */
-function flattenOnWhite(image: ImageData): ImageData {
+/** Opaque copy composited onto a grey level (255 = white). */
+export function flatten(image: ImageData, backdrop: number): ImageData {
   const src = image.data
   const out = new Uint8ClampedArray(src.length)
   for (let i = 0; i < src.length; i += 4) {
     const a = src[i + 3]
-    const white = 255 * (255 - a)
+    const behind = backdrop * (255 - a)
     // Uint8ClampedArray rounds on store.
-    out[i] = (src[i] * a + white) / 255
-    out[i + 1] = (src[i + 1] * a + white) / 255
-    out[i + 2] = (src[i + 2] * a + white) / 255
+    out[i] = (src[i] * a + behind) / 255
+    out[i + 1] = (src[i + 1] * a + behind) / 255
+    out[i + 2] = (src[i + 2] * a + behind) / 255
     out[i + 3] = 255
   }
   return new ImageData(out, image.width, image.height)
@@ -54,14 +53,14 @@ async function optimisePng(png: ArrayBuffer | ImageData): Promise<ArrayBuffer> {
   return optimise(png, { level: OXIPNG_LEVEL, interlace: false })
 }
 
-/** Encode decoded pixels into one variant. */
-export async function encodeVariant(image: ImageData, spec: VariantSpec, hasAlpha: boolean): Promise<Blob> {
-  const quality = spec.quality ?? 100
+/** Encode pixels at one quality (which lossless png ignores). */
+export async function encodePixels(image: ImageData, format: FormatId, quality: number, hasAlpha: boolean): Promise<Blob> {
   let bytes: ArrayBuffer
-  switch (spec.format) {
+  switch (format) {
     case 'jpeg': {
       const { default: encode } = await import('@jsquash/jpeg/encode.js')
-      bytes = await encode(hasAlpha ? flattenOnWhite(image) : image, { quality })
+      // JPEG has no alpha: transparent areas must not turn into their hidden RGB.
+      bytes = await encode(hasAlpha ? flatten(image, 255) : image, { quality })
       break
     }
     case 'webp': {
@@ -88,51 +87,5 @@ export async function encodeVariant(image: ImageData, spec: VariantSpec, hasAlph
       break
     }
   }
-  return new Blob([bytes], { type: getFormat(spec.format).mime })
-}
-
-/** Native decodability of outputs, learned per worker from the first real output of each format. */
-const nativeDecodable: Partial<Record<FormatId, boolean>> = {}
-
-async function decodeOutputWasm(format: 'jxl' | 'avif', blob: Blob): Promise<ImageData | null> {
-  const buffer = await blob.arrayBuffer()
-  if (format === 'jxl') return (await import('@jsquash/jxl/decode.js')).default(buffer)
-  return (await import('@jsquash/avif/decode.js')).default(buffer)
-}
-
-/**
- * What the UI shows for an output, from the DECODED output bytes:
- * - patchBlob: `rect` cropped 1:1, lossless PNG (always).
- * - previewBlob: full-size PNG only when the browser cannot decode the format natively (jxl on most browsers).
- */
-export async function outputViews(
-  format: FormatId,
-  blob: Blob,
-  rect: PatchRect,
-): Promise<{ previewBlob: Blob | null; patchBlob: Blob }> {
-  if (nativeDecodable[format] !== false) {
-    let bitmap: ImageBitmap | null = null
-    try {
-      bitmap = await createImageBitmap(blob, rect.x, rect.y, rect.size, rect.size, { premultiplyAlpha: 'none' })
-    } catch (err) {
-      if (format !== 'jxl' && format !== 'avif') throw err
-    }
-    nativeDecodable[format] = bitmap !== null
-    if (bitmap) {
-      try {
-        const canvas = new OffscreenCanvas(rect.size, rect.size)
-        const ctx = canvas.getContext('2d')
-        if (!ctx) throw new Error('OffscreenCanvas 2D context unavailable')
-        ctx.drawImage(bitmap, 0, 0)
-        return { previewBlob: null, patchBlob: await canvas.convertToBlob({ type: 'image/png' }) }
-      } finally {
-        bitmap.close()
-      }
-    }
-  }
-  // Only jxl/avif reach here: other formats rethrow native decode failures above.
-  const decoded = await decodeOutputWasm(format as 'jxl' | 'avif', blob)
-  if (!decoded) throw new Error(`${format}: encoded output could not be decoded`)
-  const [previewBlob, patchBlob] = await Promise.all([toPngBlob(decoded), toPngBlob(cropImageData(decoded, rect))])
-  return { previewBlob, patchBlob }
+  return new Blob([mark(new Uint8Array(bytes), format, image, hasAlpha) as Uint8Array<ArrayBuffer>], { type: getFormat(format).mime })
 }

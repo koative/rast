@@ -3,21 +3,24 @@ import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 /**
  * Popover-API menu anchored to a trigger. The browser handles light dismiss, Escape and top-layer
  * stacking; this only positions it against the anchor each time it opens: below it (top bar) or above it
- * (the phone's bottom action bar).
+ * (the bottom bar).
  */
 export function Menu({
   id,
   anchor,
-  align = 'end',
   placement = 'below',
   label,
+  role = 'menu',
+  className,
   children,
 }: {
   id: string
   anchor: RefObject<HTMLElement | null>
-  align?: 'start' | 'end'
   placement?: 'below' | 'above'
   label: string
+  /** 'dialog' when it holds form controls rather than menu items. */
+  role?: 'menu' | 'dialog'
+  className?: string
   children: ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -35,20 +38,15 @@ export function Menu({
         menu.style.top = 'auto'
         menu.style.bottom = `${window.innerHeight - box.top + 6}px`
       }
-      if (align === 'end') {
-        menu.style.left = 'auto'
-        menu.style.right = `${window.innerWidth - box.right}px`
-      } else {
-        menu.style.right = 'auto'
-        menu.style.left = `${box.left}px`
-      }
+      menu.style.left = 'auto'
+      menu.style.right = `${document.documentElement.clientWidth - box.right}px`
     }
     menu.addEventListener('beforetoggle', place)
     return () => menu.removeEventListener('beforetoggle', place)
-  }, [anchor, align, placement])
+  }, [anchor, placement])
 
   return (
-    <div id={id} ref={ref} popover="auto" className="menu" role="menu" aria-label={label}>
+    <div id={id} ref={ref} popover="auto" className={className ? `menu ${className}` : 'menu'} role={role} aria-label={label}>
       {children}
     </div>
   )

@@ -23,7 +23,19 @@ export function Notice() {
       {notice && (
         <div key={notice.id} className="notice">
           <span>{notice.text}</span>
-          <button type="button" className="icon-btn" aria-label="Dismiss" onClick={() => useSession.setState({ notice: null })}>
+          {notice.undo && (
+            <button
+              type="button"
+              className="cap"
+              onClick={() => {
+                useSession.setState({ notice: null })
+                notice.undo!()
+              }}
+            >
+              Undo
+            </button>
+          )}
+          <button type="button" className="cap" aria-label="Dismiss" onClick={() => useSession.setState({ notice: null })}>
             <X />
           </button>
         </div>
@@ -32,27 +44,30 @@ export function Notice() {
   )
 }
 
-/** Shown over a loaded session while files are dragged in. */
+/** Shown while files are dragged over the window. */
 export function DropHint() {
   return (
     <div className="drop-hint" aria-hidden="true">
-      <span>Drop to add</span>
+      <span>Let go to shrink</span>
     </div>
   )
 }
 
 const SHORTCUTS: Array<[string, string]> = [
-  ['↑ ↓', 'Previous / next image'],
-  ['← →', 'Previous / next result'],
+  ['↓ ↑', 'Pull the thread; three times to go past the catch'],
+  ['Home / End', 'Original / smallest'],
+  ['1 2 3', 'Flickerproof, Stareproof, Glanceproof'],
+  ['F', 'Next format'],
   ['Space', 'Hold to see the original'],
-  ['Z', 'Fit / actual pixels'],
-  ['Tab, then ← →', 'Move the divider'],
-  ['Tab, then arrows', 'Pan at 1:1 (⇧ faster)'],
-  ['L', 'Loupe'],
-  ['G / E', 'Grid / proof view'],
-  ['D', 'Download the picked result'],
-  ['⌫', 'Remove image'],
-  ['⌘O / ⇧⌘O', 'Add images / folder'],
+  ['Z', 'Closer / whole photo'],
+  ['T', 'Blind test'],
+  ['X', 'Show where it differs'],
+  ['← →', 'Previous / next image'],
+  ['⌘A', 'In the grid: choose all'],
+  ['Esc', 'All images'],
+  ['D', 'Download this file'],
+  ['⌫', 'Remove this image'],
+  ['⌘O / ⇧⌘O', 'Add images / a folder'],
 ]
 
 export function Shortcuts() {
@@ -62,7 +77,7 @@ export function Shortcuts() {
     <div className="shortcuts" role="dialog" aria-label="Keyboard shortcuts">
       <header>
         <h2>Keyboard</h2>
-        <button type="button" className="icon-btn" aria-label="Close" onClick={() => useViewer.setState({ shortcutsOpen: false })}>
+        <button type="button" className="cap" aria-label="Close" onClick={() => useViewer.setState({ shortcutsOpen: false })}>
           <X />
         </button>
       </header>
@@ -76,11 +91,11 @@ export function Shortcuts() {
       </dl>
       <p className="shortcuts-foot">
         Free software (GPL-3.0) ·{' '}
-        <a className="quiet-link" href={SOURCE_URL} target="_blank" rel="noreferrer">
+        <a className="link" href={SOURCE_URL} target="_blank" rel="noreferrer">
           Source
         </a>{' '}
         ·{' '}
-        <a className="quiet-link" href={LICENSES_URL} target="_blank" rel="noreferrer">
+        <a className="link" href={LICENSES_URL} target="_blank" rel="noreferrer">
           Licenses
         </a>
       </p>

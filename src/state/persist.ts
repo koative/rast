@@ -1,6 +1,8 @@
 import type { VariantSpec } from '../engine/formats'
+import type { PatchRect } from '../engine/pool'
 import type { SourceType } from '../engine/sniff'
-import type { View, VariantTier } from './types'
+import { storageName } from './settings'
+import type { View } from './types'
 
 /**
  * The session survives reloads in this browser's IndexedDB: source files, probe output and finished
@@ -10,10 +12,13 @@ import type { View, VariantTier } from './types'
 export interface SavedProbe {
   width: number
   height: number
+  /** Missing in sessions saved before resizing existed: then it is the size above. */
+  sourceWidth?: number
+  sourceHeight?: number
   hasAlpha: boolean
   displayBlob: Blob | null
   thumbBlob: Blob
-  patch: { blob: Blob; x: number; y: number; size: number }
+  patch: PatchRect
 }
 
 export interface SavedImage {
@@ -34,14 +39,15 @@ export interface SavedVariant {
   imageId: string
   key: string
   spec: VariantSpec
-  tier: VariantTier
-  /** 'queued' is stored only for tuned results, so a reload re-runs them; tiers are recreated anyway. */
+  /** 'queued' is stored only for tuned results, so a reload re-runs them; the rest are planned again anyway. */
   status: 'queued' | 'done'
+  quality: number | null
+  score: number | null
+  met: boolean
   bytes: number | null
   ms: number | null
   blob: Blob | null
   previewBlob: Blob | null
-  patchBlob: Blob | null
 }
 
 export interface SavedMeta {
@@ -57,9 +63,10 @@ export interface SavedSession {
   variants: SavedVariant[]
 }
 
-// Storage names predate the rename to Rast; changing them would strand sessions already saved in browsers.
-const DB_NAME = 'rastero'
-const DB_VERSION = 1
+// Storage names predate the renames; changing them would strand sessions already saved in browsers.
+const DB_NAME = storageName('rastero')
+/** 2: results are solved for a goal and carry a score; version 1 stored them by fixed quality tier. */
+const DB_VERSION = 2
 const META_KEY = 'session'
 
 let dbPromise: Promise<IDBDatabase> | null = null
@@ -75,13 +82,25 @@ function settle<T>(request: IDBRequest<T>): Promise<T> {
 function open(): Promise<IDBDatabase> {
   if (!dbPromise) {
     const request = indexedDB.open(DB_NAME, DB_VERSION)
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = ({ oldVersion }) => {
       const db = request.result
-      db.createObjectStore('images', { keyPath: 'id' })
-      db.createObjectStore('variants', { keyPath: 'id' })
-      db.createObjectStore('meta')
+      if (oldVersion < 1) {
+        db.createObjectStore('images', { keyPath: 'id' })
+        db.createObjectStore('variants', { keyPath: 'id' })
+        db.createObjectStore('meta')
+      } else {
+        // Images, order and picks carry over; version 1 results are encoded again.
+        request.transaction!.objectStore('variants').clear()
+      }
     }
-    dbPromise = settle(request)
+    const blocked = Promise.withResolvers<never>()
+    // Another tab still runs the previous version; waiting for it to close would hold up this one.
+    request.onblocked = () => blocked.reject(new DOMException('Your last session is open in another tab. Close that tab and reload to get it back.', 'BlockedError'))
+    dbPromise = Promise.race([settle(request), blocked.promise])
+    dbPromise.then(
+      (db) => (db.onversionchange = () => db.close()),
+      () => {},
+    )
   }
   return dbPromise
 }

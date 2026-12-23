@@ -5,39 +5,103 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#181818" />
-    <title>Rast · every image format, measured side by side</title>
+    <meta name="theme-color" content="#0d0d0d" />
+    <title>%NAME%: the smallest image that still looks the same</title>
     <meta
       name="description"
-      content="Compress images in your browser: every format and quality measured side by side. AVIF, WebP, JPEG, PNG, JPEG XL. Your images never leave your device."
+      content="Compress images to the smallest size that still looks the same. %NAME% measures every AVIF, WebP, JPEG and PNG against your original, on your device. No upload."
     />
-    <link rel="canonical" href="https://rast.koative.com/" />
+    <link rel="canonical" href="%SITE%" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://rast.koative.com/" />
-    <meta property="og:title" content="Rast" />
-    <meta property="og:description" content="Every image format and quality, measured side by side. Compress in your browser; nothing is uploaded." />
-    <meta property="og:image" content="https://rast.koative.com/og.png" />
+    <meta property="og:url" content="%SITE%" />
+    <meta property="og:site_name" content="%NAME%" />
+    <meta property="og:title" content="Stare all you like." />
+    <meta property="og:description" content="The smallest copy of your image that still looks the same. Measured on your device; nothing is uploaded." />
+    <meta property="og:image" content="%SITE%og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "Rast",
-        "url": "https://rast.koative.com/",
-        "description": "Compress images in the browser and compare every format side by side.",
+        "@type": "WebApplication",
+        "name": "%NAME%",
+        "url": "%SITE%",
+        "description": "Compresses images to the smallest size that still looks the same, in the browser.",
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Any",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "publisher": { "@type": "Organization", "@id": "https://koative.com/#org", "name": "koative", "url": "https://koative.com/" }
       }
     </script>
   </head>
   <body>
     <div id="root"></div>
+    <!-- Written part of the start page: plain HTML, hidden once images are open (about.css). Search pages replace what is between the body markers. -->
+    <div class="about" id="how">
+      <!--body-->
+      <section>
+        <h2>“Quality 75” means nothing.</h2>
+        <div>
+          <p>
+            Every encoder has its own scale, and every photo reacts differently. The same number can leave one image spotless and
+            ruin the next, so people pick a safe one and ship files twice as big as they need to be.
+          </p>
+          <p>
+            %NAME% turns it around. You say how closely people will look; it tries qualities, compares each finished file with your
+            original using SSIMULACRA2, a measure built on what people notice, and keeps the smallest one that passes.
+          </p>
+        </div>
+      </section>
+      <section>
+        <h2>Three ways to look.</h2>
+        <dl>
+          <div>
+            <dt>Flickerproof</dt>
+            <dd>No visible change even when you flip between the two in place. For portfolios, print previews and picky clients.</dd>
+          </div>
+          <div>
+            <dt>Stareproof</dt>
+            <dd>No visible difference side by side at full size. The right answer for almost everything on the web.</dd>
+          </div>
+          <div>
+            <dt>Glanceproof</dt>
+            <dd>Nothing looks wrong unless the original is right next to it. For thumbnails, feeds and previews.</dd>
+          </div>
+        </dl>
+      </section>
+      <!--/body-->
+      <section>
+        <h2>Your images stay yours.</h2>
+        <div>
+          <p>
+            There is no server to send them to. The encoders and the measuring run in your browser, and the page is not allowed to
+            connect anywhere your images could go. After your first image it also works offline.
+          </p>
+          <p>
+            It is free software under the GPL. <a class="link" href="%SOURCE%">Read the source</a>, or
+            <a class="link" href="./licenses.txt">the licenses</a> of everything it is built on.
+          </p>
+        </div>
+      </section>
+      <section>
+        <h2>Also in your build.</h2>
+        <div>
+          <p>
+            The same engine runs in <a class="link" href="%SOURCE%#in-the-terminal">the terminal</a> and in GitHub Actions. This step fails
+            when an image in your repository could be a third smaller and still look the same.
+          </p>
+          <pre><code>%ACTION%</code></pre>
+        </div>
+      </section>
+      <footer>
+        <nav aria-label="Tools"><!--pages--></nav>
+        <p>Made by <a class="link" href="https://koative.com/">koative</a>. The sample photos are AI-generated.</p>
+      </footer>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
     <!-- 100% privacy-first analytics -->
     <script async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>

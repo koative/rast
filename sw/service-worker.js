@@ -1,9 +1,9 @@
-/* Rast service worker: offline after first use. The build fills in VERSION and SHELL (scope-relative). */
+/* Service worker: offline after first use. The build fills in VERSION and SHELL (scope-relative). */
 const VERSION = '__VERSION__'
 /** Path the app is served under (e.g. '/rast/' on GitHub Pages); other sites on the origin are left alone. */
 const BASE = new URL(self.registration.scope).pathname
 const SHELL = __SHELL__
-// The 'rastero-' prefix predates the rename to Rast; keeping it lets this worker clear the old build's caches.
+// The 'rastero-' prefix is the product's first name; keeping it lets this worker clear the old build's caches.
 const SHELL_CACHE = `rastero-shell-${VERSION}`
 const ASSET_CACHE = `rastero-assets-${VERSION}`
 
@@ -11,7 +11,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      // Past the browser's own cache: GitHub Pages lets it keep the previous page for ten minutes.
+      .then((cache) => cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   )
 })
@@ -36,13 +37,17 @@ self.addEventListener('fetch', (event) => {
   // Pages: always try the network for a fresh deploy, fall back to the cached shell offline.
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((response) => {
-          const copy = response.clone()
-          caches.open(SHELL_CACHE).then((cache) => cache.put(BASE, copy))
+          // Only the start page is the offline shell; a search page saved here would replace it.
+          if (url.pathname === BASE) {
+            const copy = response.clone()
+            caches.open(SHELL_CACHE).then((cache) => cache.put(BASE, copy))
+          }
           return response
         })
-        .catch(() => caches.match(BASE, { cacheName: SHELL_CACHE })),
+        // Search pages would look for the shell's relative files in their own folder: go to the start page.
+        .catch(() => (url.pathname === BASE ? caches.match(BASE, { cacheName: SHELL_CACHE }) : Response.redirect(BASE))),
     )
     return
   }

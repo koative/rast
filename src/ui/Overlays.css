@@ -1,112 +1,95 @@
 .notice-region {
   position: fixed;
-  left: 22px;
-  bottom: 22px;
-  z-index: 20;
+  inset: calc(var(--head) + 12px) 0 auto;
+  z-index: 10;
+  display: grid;
+  justify-items: center;
   pointer-events: none;
-}
-
-/* Phones: notices rise above the bottom action bar instead of covering it. */
-@media (max-width: 860px) {
-  .app[data-empty='false'] .notice-region {
-    left: max(14px, env(safe-area-inset-left));
-    bottom: calc(76px + env(safe-area-inset-bottom));
-  }
 }
 
 .notice {
   display: flex;
   align-items: center;
-  gap: 12px;
-  max-width: min(520px, calc(100vw - 44px));
-  padding: 8px 8px 8px 16px;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-lg);
-  background: var(--float);
-  font-size: var(--text-sm);
+  gap: 8px;
+  max-width: min(620px, calc(100vw - 32px));
+  padding-left: 18px;
+  outline: 1px solid var(--line);
+  background: var(--ink);
   pointer-events: auto;
-  animation: notice-in var(--med) var(--ease-out);
+  animation: notice-in 0.4s var(--ease-out);
+}
+
+.notice > span {
+  padding-block: 10px;
 }
 
 @keyframes notice-in {
   from {
-    opacity: 0;
-    translate: 0 8px;
+    transform: translateY(-110px);
   }
 }
 
 .drop-hint {
   position: fixed;
-  inset: var(--topbar-h) 0 0 0;
-  z-index: 15;
+  inset: 0;
+  z-index: 9;
   display: grid;
   place-items: center;
-  border: 1px solid var(--accent);
-  background: rgb(24 24 24 / 0.72);
+  outline: 12px solid var(--paper);
+  outline-offset: -12px;
   pointer-events: none;
 }
 
 .drop-hint span {
-  padding: 10px 18px;
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 500;
+  padding: 0.12em 0.4em 0.22em;
+  background: var(--ink);
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 
 .shortcuts {
   position: fixed;
-  right: 64px;
-  top: 50%;
-  z-index: 18;
-  width: 320px;
-  translate: 0 -50%;
-  padding: 14px 16px 16px;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-lg);
-  background: var(--float);
+  right: 0;
+  bottom: 0;
+  z-index: 8;
+  width: min(430px, 100vw);
+  max-height: 100dvh;
+  padding: 0 var(--edge) 20px;
+  overflow-y: auto;
+  outline: 1px solid var(--line);
+  background: var(--ink);
 }
 
 .shortcuts header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-right: -16px;
+  padding-top: 8px;
 }
 
 .shortcuts h2 {
-  margin: 0;
-  font-size: var(--text-md);
-  font-weight: 500;
+  font-size: var(--text-lg);
+  font-weight: 650;
 }
 
 .shortcuts dl {
-  display: grid;
-  gap: 8px;
-  margin: 0;
+  margin: 8px 0 16px;
 }
 
 .shortcuts dl div {
   display: grid;
-  grid-template-columns: 96px 1fr;
-  gap: 12px;
-  font-size: var(--text-sm);
+  grid-template-columns: 104px 1fr;
+  padding: 5px 0;
 }
 
 .shortcuts dt {
-  color: var(--ink);
-  font-weight: 500;
+  font-weight: 650;
 }
 
-.shortcuts dd {
-  margin: 0;
-  color: var(--ink-2);
-}
-
+.shortcuts dd,
 .shortcuts-foot {
-  margin: 14px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--hairline);
-  color: var(--ink-3);
-  font-size: var(--text-xs);
+  color: var(--quiet);
 }

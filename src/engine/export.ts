@@ -1,4 +1,5 @@
 import { downloadZip as makeZipResponse } from 'client-zip'
+import { NAME } from '../brand'
 
 export interface ExportEntry {
   path: string
@@ -28,6 +29,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
 /** Segments safe for zip entries and real filesystems: no '..', '.', empty or reserved characters. */
 function sanitizeSegments(path: string): string[] {
   const segments = path
+    .toWellFormed()
     .split(/[/\\]+/)
     .map((seg) =>
       seg
@@ -41,29 +43,61 @@ function sanitizeSegments(path: string): string[] {
   return segments.length > 0 ? segments : ['file']
 }
 
-function prepare(entries: ExportEntry[]): ExportEntry[] {
+/** The paths entries are really written at: safe everywhere and unique. Doing it twice changes nothing. */
+export function finalPaths<T extends { path: string }>(entries: readonly T[]): T[] {
   return dedupePaths(entries.map((e) => ({ ...e, path: sanitizeSegments(e.path).join('/') })))
 }
 
 /** Stored (uncompressed) zip; image payloads are already compressed. Paths keep the folder tree. */
 export async function downloadZip(entries: ExportEntry[], zipName: string): Promise<void> {
-  const files = prepare(entries).map((e) => ({ name: e.path, input: e.blob, lastModified: e.lastModified }))
+  const files = finalPaths(entries).map((e) => ({ name: e.path, input: e.blob, lastModified: e.lastModified }))
   const blob = await makeZipResponse(files).blob()
   downloadBlob(blob, /\.zip$/i.test(zipName) ? zipName : `${zipName}.zip`)
 }
 
 export const canSaveToDirectory: boolean = typeof window !== 'undefined' && 'showDirectoryPicker' in window
 
-/** Writes entries under a user-picked directory, creating nested folders. null if the picker is cancelled. */
-export async function saveToDirectory(entries: ExportEntry[]): Promise<{ written: number } | null> {
+/** Asks for a folder to save into; null if cancelled. Browsers only allow it shortly after a click, so ask before any work. */
+export async function pickDirectory(): Promise<FileSystemDirectoryHandle | null> {
   const picker = window.showDirectoryPicker
   if (!picker) throw new Error('Saving to a folder is not supported in this browser')
-  let root: FileSystemDirectoryHandle
   try {
-    root = await picker({ mode: 'readwrite', id: 'rast-export' })
+    return await picker({ mode: 'readwrite', id: 'rast-export' })
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') return null
     throw err
+  }
+}
+
+/** Whether writing the files into a folder would replace one of the images they were made from. */
+async function holdsSource(root: FileSystemDirectoryHandle, files: readonly ExportEntry[], sources: readonly File[]): Promise<boolean> {
+  for (const { path } of files) {
+    const segments = path.split('/')
+    const name = segments.pop() as string
+    try {
+      let dir = root
+      for (const segment of segments) dir = await dir.getDirectoryHandle(segment)
+      const there = await (await dir.getFileHandle(name)).getFile()
+      if (sources.some((s) => s.size === there.size && s.lastModified === there.lastModified)) return true
+    } catch (err) {
+      // Nothing there, or a folder: no source to lose. Anything else would fail the export as well.
+      if (!(err instanceof DOMException && (err.name === 'NotFoundError' || err.name === 'TypeMismatchError'))) throw err
+    }
+  }
+  return false
+}
+
+/**
+ * Writes entries under a directory, creating nested folders. When that would replace one of the sources, all of them
+ * go into a folder of their own, so names in the exported HTML stay right. Returns that folder's name, or null.
+ */
+export async function saveToDirectory(picked: FileSystemDirectoryHandle, entries: ExportEntry[], sources: readonly File[]): Promise<string | null> {
+  const files = finalPaths(entries)
+  let root = picked
+  let folder: string | null = null
+  for (let n = 1; await holdsSource(root, files, sources); n++) {
+    folder = n === 1 ? NAME.toLowerCase() : `${NAME.toLowerCase()} (${n})`
+    root = await picked.getDirectoryHandle(folder, { create: true })
   }
   const dirs = new Map<string, Promise<FileSystemDirectoryHandle>>([['', Promise.resolve(root)]])
   const dirFor = (segments: string[]): Promise<FileSystemDirectoryHandle> => {
@@ -77,8 +111,7 @@ export async function saveToDirectory(entries: ExportEntry[]): Promise<{ written
     }
     return handle
   }
-  let written = 0
-  for (const entry of prepare(entries)) {
+  for (const entry of files) {
     const segments = entry.path.split('/')
     const name = segments.pop() as string
     const dir = await dirFor(segments)
@@ -91,16 +124,15 @@ export async function saveToDirectory(entries: ExportEntry[]): Promise<{ written
       await writable.abort().catch(() => {})
       throw err
     }
-    written++
   }
-  return { written }
+  return folder
 }
 
 /**
  * Same path twice -> 'name (2).ext', 'name (3).ext', … Case-insensitive, never steals an existing path, and
  * never gives a file the name of a folder in the tree (renaming the file, since a folder rename moves its contents).
  */
-export function dedupePaths(entries: ExportEntry[]): ExportEntry[] {
+export function dedupePaths<T extends { path: string }>(entries: T[]): T[] {
   const original = new Set(entries.map((e) => e.path.toLowerCase()))
   const taken = new Set<string>()
   for (const { path } of entries) {

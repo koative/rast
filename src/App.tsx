@@ -1,41 +1,35 @@
 import { useEffect, useState } from 'react'
 import { fromFileList } from './engine/ingest'
-import { currentPick, orderedVariants } from './state/pick'
-import { addFiles, downloadVariant, moveSelection, pin, removeImage, setView, useSession } from './state/session'
+import { LOOKS } from './engine/formats'
+import { currentPick, formatVariant } from './state/pick'
+import { addFiles, downloadVariant, moveSelection, pin, removeImage, setLook, setView, tick, useSession } from './state/session'
 import { useSettings } from './state/settings'
 import { useViewer } from './state/viewer'
-import { EmptyState } from './ui/EmptyState'
-import { GridView } from './ui/GridView'
 import { DropHint, Notice, Shortcuts } from './ui/Overlays'
 import { ingestTransfer, pickFiles } from './ui/pickers'
-import { MobileBar } from './ui/MobileBar'
-import { Rail } from './ui/Rail'
+import { Sheet } from './ui/Sheet'
+import { SLICES } from './ui/pull'
 import { Stage } from './ui/Stage'
+import { Start } from './ui/Start'
+import { openThread } from './ui/thread'
 import { TopBar } from './ui/TopBar'
-import './App.css'
+
+/** What the search pages (pages/pages.ts) say instead of the start page's own words. */
+const PAGE = document.getElementById('root')!.dataset
 
 export default function App() {
-  const hasImages = useSession((s) => s.order.length > 0)
+  const count = useSession((s) => s.order.length)
   const restored = useSession((s) => s.restored)
   const view = useSession((s) => s.view)
+  const grid = useViewer((s) => s.grid)
   const dragging = useFileDrop()
   useShortcuts()
 
   return (
-    <div className="app" data-empty={!hasImages}>
+    <div className="app" data-empty={count === 0} data-view={view}>
       <TopBar />
-      {!restored ? null : !hasImages ? (
-        <EmptyState dragging={dragging} />
-      ) : view === 'grid' ? (
-        <GridView />
-      ) : (
-        <>
-          <Rail />
-          <Stage />
-        </>
-      )}
-      {hasImages && restored && <MobileBar />}
-      {hasImages && dragging && <DropHint />}
+      {!restored ? null : count === 0 ? <Start title={PAGE.title} lead={PAGE.lead} /> : view === 'grid' && (grid || count > SLICES) ? <Sheet /> : <Stage />}
+      {dragging && <DropHint />}
       <Shortcuts />
       <Notice />
     </div>
@@ -105,33 +99,44 @@ function useShortcuts() {
         pickFiles(e.shiftKey)
         return
       }
-      if (mod || e.altKey) return
+      if (mod && e.key.toLowerCase() === 'a' && document.querySelector('.sheet')) {
+        e.preventDefault()
+        tick(useSession.getState().order)
+        return
+      }
+      // Inside a menu or panel the keys belong to it, not to the photo behind.
+      if (mod || e.altKey || target.closest('[popover]')) return
 
       const session = useSession.getState()
       const image = session.selectedId ? session.images[session.selectedId] : null
-      const enabled = useSettings.getState().enabled
+      const settings = useSettings.getState()
 
+      // The start page scrolls with these keys, unless the ring has the focus.
+      const thread = image || target.closest('.ring') ? openThread.current : null
+      const formats = image ? settings.enabled.flatMap((f) => formatVariant(image, f, settings) ?? []).filter((v) => v.status === 'done') : []
       switch (e.key) {
         case 'ArrowDown':
-        case 'j':
-          e.preventDefault()
-          moveSelection(1)
-          break
         case 'ArrowUp':
-        case 'k':
+          if (!thread) return
           e.preventDefault()
-          moveSelection(-1)
+          thread.nudge(e.key === 'ArrowDown' ? 1 : -1, e.repeat)
+          break
+        case 'Home':
+        case 'End':
+          if (!thread) return
+          e.preventDefault()
+          thread.toEnd(e.key === 'End' ? 1 : -1)
           break
         case 'ArrowRight':
-        case 'ArrowLeft': {
-          if (!image || target.closest('[role="menu"]')) return
-          const done = orderedVariants(image, enabled).filter((v) => v.status === 'done')
-          if (done.length === 0) return
+        case 'ArrowLeft':
+          if (!image || session.view === 'grid') return
           e.preventDefault()
-          const index = done.findIndex((v) => v.key === currentPick(image, enabled))
-          const step = e.key === 'ArrowRight' ? 1 : -1
-          const next = index === -1 ? 0 : Math.max(0, Math.min(done.length - 1, index + step))
-          pin(image.id, done[next].key)
+          moveSelection(e.key === 'ArrowRight' ? 1 : -1)
+          break
+        case 'f': {
+          if (!image || formats.length === 0) return
+          const index = formats.findIndex((v) => v.key === currentPick(image, settings))
+          pin(image.id, formats[(index + 1) % formats.length].key)
           break
         }
         case ' ':
@@ -140,10 +145,18 @@ function useShortcuts() {
           useViewer.setState({ showOriginal: true })
           break
         case 'z':
-          useViewer.setState((s) => ({ zoom: s.zoom === 'fit' ? 'actual' : 'fit' }))
+          thread?.zoom()
           break
-        case 'l':
-          useViewer.setState((s) => ({ loupe: !s.loupe }))
+        case 'x':
+          useViewer.setState((s) => ({ diff: !s.diff }))
+          break
+        case 't':
+          if (image && session.view === 'stage') useViewer.setState((s) => ({ test: !s.test }))
+          break
+        case '1':
+        case '2':
+        case '3':
+          if (image) setLook(LOOKS[Number(e.key) - 1].id)
           break
         case 'g':
           if (image) setView('grid')
@@ -152,19 +165,24 @@ function useShortcuts() {
           setView('stage')
           break
         case 'd': {
-          const key = image ? currentPick(image, enabled) : null
+          const key = image ? currentPick(image, settings) : null
           if (image && key) downloadVariant(image.id, key)
           break
         }
         case 'Backspace':
         case 'Delete':
-          if (image) removeImage(image.id)
+          // Side by side none of the photos is marked as the one it would take.
+          if (image && session.view === 'stage') removeImage(image.id)
           break
         case '?':
           useViewer.setState((s) => ({ shortcutsOpen: !s.shortcutsOpen }))
           break
         case 'Escape':
-          useViewer.setState({ shortcutsOpen: false })
+          // An open menu takes this one: the browser closes it.
+          if (document.querySelector(':popover-open')) return
+          if (useViewer.getState().shortcutsOpen) useViewer.setState({ shortcutsOpen: false })
+          else if (session.view === 'grid') tick([])
+          else if (session.order.length > 1) setView('grid')
           break
       }
     }
