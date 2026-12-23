@@ -177,7 +177,7 @@ export function legalPages(shop: Shop): LegalPage[] {
         {
           h2: 'Visiting the site',
           p: [
-            'Simple Analytics counts page views for us. It sets no cookies.',
+            'Simple Analytics and Cloudflare Web Analytics count page views for us, and Cloudflare also measures how fast the pages load. Neither sets cookies.',
             'The site is hosted by Cloudflare. Like any web host, it sees the internet address of the device that loads a page.',
           ],
         },

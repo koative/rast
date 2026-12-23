@@ -50,9 +50,11 @@ const WASM_PACKAGES = [
  */
 const ANALYTICS_SCRIPT = 'https://scripts.simpleanalyticscdn.com'
 const ANALYTICS_QUEUE = 'https://queue.simpleanalyticscdn.com'
+/** Cloudflare adds its Web Analytics script to the pages itself; it reports to /cdn-cgi/rum on our own origin. */
+const CLOUDFLARE_SCRIPT = 'https://static.cloudflareinsights.com'
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'wasm-unsafe-eval' ${ANALYTICS_SCRIPT}`,
+  `script-src 'self' 'wasm-unsafe-eval' ${ANALYTICS_SCRIPT} ${CLOUDFLARE_SCRIPT}`,
   "worker-src 'self' blob:",
   `img-src 'self' blob: data: ${ANALYTICS_QUEUE}`,
   "style-src 'self'",

@@ -102,7 +102,7 @@ Results keep the creator, copyright and licence fields (EXIF, IPTC or XMP in, XM
 
 ## Privacy
 
-Files are read, encoded and measured in your browser and never sent anywhere. The page's Content Security Policy allows connections only to its own origin, to [Simple Analytics](https://simpleanalytics.com) (cookieless page views, no personal data) and, in a build that sells Pro, to the licence server, which gets a purchase number and never an image. Session data stays in this browser's storage until you clear it.
+Files are read, encoded and measured in your browser and never sent anywhere. The page's Content Security Policy allows connections only to its own origin, to [Simple Analytics](https://simpleanalytics.com) (cookieless page views, no personal data) and, in a build that sells Pro, to the licence server, which gets a purchase number and never an image. On crispcompress.com, Cloudflare Web Analytics also counts page views and measures loading times, without cookies. Session data stays in this browser's storage until you clear it.
 
 ## How it works
 

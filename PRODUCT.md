@@ -69,5 +69,5 @@ Other compressors ask for a quality number (Squoosh, one image) or choose one fo
 1. Ask one question: how closely will people look? Everything else has a good default.
 2. Never show a size without its look: every figure belongs to a measured, finished file.
 3. Say when it didn't work: a result that misses its look is marked, and the original wins when nothing beats it.
-4. Private by construction: images never leave the device, nothing needs an account. Outside requests: a cookieless Simple Analytics page view, and the licence server for those who buy, which gets a purchase number and never an image.
+4. Private by construction: images never leave the device, nothing needs an account. Outside requests: a cookieless page view to Simple Analytics and one to Cloudflare Web Analytics (with loading times), and the licence server for those who buy, which gets a purchase number and never an image.
 5. One image or a thousand: the same flow handles both.
