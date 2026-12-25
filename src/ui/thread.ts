@@ -456,6 +456,8 @@ export class Thread {
       add(c.photo, c.shown?.url, 2e6)
       if (c.photo.heat) list.push({ url: c.photo.heat, area: 1e6, atLeast: 1e6 })
       const near = (f: ThreadFile) => Math.abs(heightOf(c.photo, f, c.span) - c.pin)
+      // The samples nobody has touched yet need only the file on show, not every size on the thread.
+      if (this.#scene.mode === 'start' && !this.#touched) continue
       for (const file of c.photo.files.filter((f) => f.bytes < c.photo.bytes).sort((a, b) => near(a) - near(b))) add(c.photo, file.url, 2e6)
     }
     this.#pixels.want(list)
