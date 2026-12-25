@@ -102,7 +102,7 @@ Results keep the creator, copyright and licence fields (EXIF, IPTC or XMP in, XM
 
 ## Privacy
 
-Files are read, encoded and measured in your browser and never sent anywhere. The page's Content Security Policy allows connections only to its own origin, to [Simple Analytics](https://simpleanalytics.com) (cookieless page views, no personal data) and, in a build that sells Pro, to the licence server, which gets a purchase number and never an image. On crispcompress.com, Cloudflare Web Analytics also counts page views and measures loading times, without cookies. Session data stays in this browser's storage until you clear it.
+Files are read, encoded and measured in your browser and never sent anywhere. The page's Content Security Policy allows connections only to its own origin, to Google Analytics (which page was visited, never an image or its name; no advertising features, and no cookies in the EEA, the UK and Switzerland) and, in a build that sells Pro, to the licence server, which gets a purchase number and never an image. On crispcompress.com, Cloudflare Web Analytics also counts page views and measures loading times, without cookies. Session data stays in this browser's storage until you clear it.
 
 ## How it works
 
@@ -157,7 +157,7 @@ The source is free under the GPL, this part included: you may build your own cop
 
 ## Deploy
 
-A static site with relative URLs: `dist/` works at a domain root or under any path. Pull requests are tested and built; Cloudflare builds every push to `main` and publishes it ([`wrangler.jsonc`](wrangler.jsonc)). To deploy a fork, change `homepage` in `package.json` and the names in `wrangler.jsonc`, then connect the repository under **Workers & Pages** with the build command `bun test && bun run lint && bun run build`.
+A static site with relative URLs: `dist/` works at a domain root or under any path. Pull requests are tested and built; Cloudflare builds every push to `main` and publishes it ([`wrangler.jsonc`](wrangler.jsonc)). To deploy a fork, change `homepage` in `package.json`, the names in `wrangler.jsonc` and the Google Analytics ID in `src/visit.ts`, then connect the repository under **Workers & Pages** with the build command `bun test && bun run lint && bun run build`.
 
 The Content Security Policy ships as a `<meta>` tag added at build time, so it holds on any host. [`public/_headers`](public/_headers) adds what only a header can do. Its two `Cross-Origin` headers let the page use threads, which halve the time a large AVIF takes; a host that can't send them works too, on one thread per image.
 

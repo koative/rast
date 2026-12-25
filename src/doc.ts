@@ -5,9 +5,12 @@ import './styles/controls.css'
 import './styles/about.css'
 import './styles/doc.css'
 import { withdraw } from './pro/pro'
+import { countVisit } from './visit'
 
 /** The withdrawal form. Sent from here because the page's own rules forbid forms that go anywhere by themselves. */
 const form = document.querySelector<HTMLFormElement>('form.withdraw')
+// That page holds a buyer's name, order and email address: Google is not let in there.
+if (!form) countVisit()
 form?.addEventListener('submit', async (event) => {
   event.preventDefault()
   const said = form.querySelector<HTMLElement>('[role=status]')!
