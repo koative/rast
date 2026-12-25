@@ -141,6 +141,9 @@ const pageData = (page: Page, url: string) =>
 
 const onStrip = (text: string) => `<span class="l"><span>${escapeHtml(strip(text))}</span></span>`
 
+/** The name follows a title only where a result page has room for both. */
+const titled = (title: string) => (`${title} | ${NAME}`.length <= 60 ? `${title} | ${NAME}` : title)
+
 function searchPage(html: string, page: Page): string {
   const url = `${SITE}${page.slug}/`
   const parts: Page['body'] = [...page.body, ...(isSelling(SHOP) && page.slug === 'bulk-image-compressor' ? [FOLDER_PRICE] : [])]
@@ -150,7 +153,7 @@ function searchPage(html: string, page: Page): string {
       return `<section><h2>${escapeHtml(h2)}</h2><div>${p.map((text) => `<p>${escapeHtml(text)}</p>`).join('')}${more}</div></section>`
     })
     .join('\n')
-  let out = swap(html, /<title>[^<]*<\/title>/, `<base href="../" /><title>${escapeHtml(page.title)} | ${NAME}</title>`)
+  let out = swap(html, /<title>[^<]*<\/title>/, `<base href="../" /><title>${escapeHtml(titled(page.title))}</title>`)
   out = swap(out, /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/, `<meta name="description" content="${escapeHtml(page.description)}" />`)
   out = swap(out, `<link rel="canonical" href="${SITE}"`, `<link rel="canonical" href="${url}"`)
   out = swap(out, `<meta property="og:url" content="${SITE}"`, `<meta property="og:url" content="${url}"`)
