@@ -177,9 +177,11 @@ export function legalPages(shop: Shop): LegalPage[] {
         {
           h2: 'Visiting the site',
           p: [
-            'Simple Analytics and Cloudflare Web Analytics count page views for us, and Cloudflare also measures how fast the pages load. Neither sets cookies.',
-            'The site is hosted by Cloudflare. Like any web host, it sees the internet address of the device that loads a page.',
+            'Google Analytics counts visits for us: the page, the site you came from, your approximate location, your browser and device, how far you scroll, and whether you use a form or a link to another site. It never gets an image, a file name or what you type. Its advertising features are off.',
+            'In the European Economic Area, the UK and Switzerland it sets no cookies. Elsewhere it sets two, _ga and _ga_7X9YGBH1HG, which tell a returning visitor from a new one.',
+            'Cloudflare hosts the site and also counts page views and measures how fast the pages load, without cookies. Like any web host, it sees the internet address of the device that loads a page.',
           ],
+          link: { label: 'How Google uses this data', href: 'https://policies.google.com/technologies/partner-sites' },
         },
         ...(!shopOpen ? [] : [{
           h2: `Buying ${NAME} Pro`,

@@ -44,22 +44,24 @@ const WASM_PACKAGES = [
 ]
 
 /**
- * Production pages carry their Content Security Policy as a meta tag, so it holds on any host. connect-src is what makes "your images never leave your device" enforceable: besides the app's own
- * origin, only Simple Analytics' cookieless page-view endpoint and, once Pro is sold, the licence server are
- * reachable. (frame-ancestors is ignored in meta tags, so it is in public/_headers.) Dev skips it so Vite's inline HMR preamble keeps working.
+ * Production pages carry their Content Security Policy as a meta tag, so it holds on any host. connect-src backs "your images
+ * never leave your device": nothing can be sent anywhere but to the app's own origin, to Google Analytics and, once Pro is
+ * sold, to the licence server. That no image or file name is in what those get is up to the code: keep them out of the
+ * title, the address and every gtag() call. (frame-ancestors is ignored in meta tags, so it is in public/_headers.)
+ * Dev skips the policy so Vite's inline HMR preamble keeps working.
  */
-const ANALYTICS_SCRIPT = 'https://scripts.simpleanalyticscdn.com'
-const ANALYTICS_QUEUE = 'https://queue.simpleanalyticscdn.com'
+const GOOGLE_SCRIPT = 'https://www.googletagmanager.com'
+const GOOGLE_COUNTS = `${GOOGLE_SCRIPT} https://*.google-analytics.com`
 /** Cloudflare adds its Web Analytics script to the pages itself; it reports to /cdn-cgi/rum on our own origin. */
 const CLOUDFLARE_SCRIPT = 'https://static.cloudflareinsights.com'
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'wasm-unsafe-eval' ${ANALYTICS_SCRIPT} ${CLOUDFLARE_SCRIPT}`,
+  `script-src 'self' 'wasm-unsafe-eval' ${GOOGLE_SCRIPT} ${CLOUDFLARE_SCRIPT}`,
   "worker-src 'self' blob:",
-  `img-src 'self' blob: data: ${ANALYTICS_QUEUE}`,
+  `img-src 'self' blob: data: ${GOOGLE_COUNTS}`,
   "style-src 'self'",
   "font-src 'self'",
-  `connect-src 'self' ${ANALYTICS_QUEUE}${SHOP.api && ` ${new URL(SHOP.api).origin}`}`,
+  `connect-src 'self' ${GOOGLE_COUNTS}${SHOP.api && ` ${new URL(SHOP.api).origin}`}`,
   "object-src 'none'",
   // 'self', not 'none': the search pages sit one folder down and point their relative URLs back at the root.
   "base-uri 'self'",

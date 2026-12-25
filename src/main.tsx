@@ -8,12 +8,11 @@ import './styles/about.css'
 import App from './App'
 import { startPro, takeArrival } from './pro/pro'
 import { restoreSession } from './state/session'
+import { countVisit } from './visit'
 
 const arrival = takeArrival()
-// Counts the visit. Added only now, when the purchase or licence is out of the address.
-const analytics = document.createElement('script')
-analytics.src = 'https://scripts.simpleanalyticscdn.com/latest.js'
-document.body.append(analytics)
+// Only now: the purchase or licence is out of the address.
+countVisit()
 
 void startPro(arrival)
 void restoreSession()
